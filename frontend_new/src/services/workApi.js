@@ -35,6 +35,7 @@ const fresh = (o) => (o?.fresh ? { fresh: 1 } : {});
 const ref = (owner, repo, number) => `${enc(owner)}/${enc(repo)}/${enc(number)}`;
 
 export const workApi = {
+  quickFix: (body) => send("post", "/ai/quick-fix", body),
   nextActions: (workspace, o) => get("/next-actions", { workspace, ...fresh(o) }),
   findWork: (filters, o) => get("/work/find", { ...filters, ...fresh(o) }),
   issue: (owner, repo, number, o) => get(`/work/issue/${ref(owner, repo, number)}`, fresh(o)),

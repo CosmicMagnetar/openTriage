@@ -1,0 +1,23 @@
+name: Report a problem
+description: Show a reproducible failure in a contributor or maintainer workflow.
+title: "[Bug] "
+body:
+  - type: dropdown
+    id: workspace
+    attributes:
+      label: Where did it happen?
+      options: [Contributor, Maintainer, Workshop, Self-hosting, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps, expected result and actual result
+      description: Include browser or Node version. Remove tokens, private code and identifiers. Do not post security reports here.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Safe reproduction or failing test
+      description: A minimal example, public issue link or redacted screenshot helps.

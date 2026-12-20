@@ -1,3 +1,4 @@
+import { sponsoredKey } from "@/lib/ai/billing";
 /**
  * BilingualModerationService
  *
@@ -183,7 +184,7 @@ export class BilingualModerationService {
      */
     constructor(threshold: number = 0.85, apiKey?: string) {
         this.threshold = threshold;
-        this.apiKey = apiKey || process.env.OPENROUTER_API_KEY || "";
+        this.apiKey = apiKey || sponsoredKey() || "";
     }
 
     /**

@@ -1,4 +1,4 @@
-import { Github, Zap, Users, BarChart3, GitPullRequest, Bot, BookOpen, ArrowRight, ChevronRight, Star, Mail, Play, CheckCircle2, Shield, Clock, Sparkles, Code2, Target, MessageSquare, Heart, ExternalLink, FolderPlus, GitBranch, Reply, UserPlus, Eye, Settings, Bell, ChevronDown, Cpu, Brain, Database, Workflow, Check, Tag, User, Award, Search, Send, MessageCircle, FileText, Layers, Trophy, Link } from 'lucide-react';
+import { Compass, Github, Zap, Users, BarChart3, GitPullRequest, Bot, BookOpen, ArrowRight, ChevronRight, Star, Mail, Play, CheckCircle2, Shield, Clock, Sparkles, Code2, Target, MessageSquare, Heart, ExternalLink, FolderPlus, GitBranch, Reply, UserPlus, Eye, Settings, Bell, ChevronDown, Cpu, Brain, Database, Workflow, Check, Tag, User, Award, Search, Send, MessageCircle, FileText, Layers, Trophy, Link } from 'lucide-react';
 import Logo from './Logo';
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -117,64 +117,6 @@ const TiltCard3D = ({ children }) => {
             className="relative cursor-pointer"
         >
             {children}
-        </div>
-    );
-};
-
-// ============================================
-// TWITTER-STYLE TESTIMONIAL CARD
-// ============================================
-
-const TwitterTestimonialCard = ({ name, username, avatar, content, verified }) => (
-    <motion.div
-        whileHover={{ y: -4 }}
-        className="flex-shrink-0 w-[320px] p-5 bg-[#0f0f12] border border-white/[0.06] rounded-2xl"
-    >
-        <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#6b6b74] to-[#17171b] flex items-center justify-center text-sm font-medium text-[#ececef] overflow-hidden">
-                {avatar ? <img src={avatar} alt={name} className="w-full h-full object-cover" /> : name.charAt(0)}
-            </div>
-            <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1">
-                    <span className="font-semibold text-[#ececef] text-sm truncate">{name}</span>
-                    {verified && (
-                        <svg className="w-4 h-4 text-[#5b9dff] flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z" />
-                        </svg>
-                    )}
-                </div>
-                <div className="text-[#6b6b74] text-sm truncate">@{username}</div>
-            </div>
-        </div>
-        <p className="text-[#b9b9c1] text-sm leading-relaxed">{content}</p>
-    </motion.div>
-);
-
-// ============================================
-// HORIZONTAL MARQUEE TESTIMONIALS
-// ============================================
-
-const TestimonialsMarquee = ({ testimonials }) => {
-    const row1 = testimonials.slice(0, Math.ceil(testimonials.length / 2));
-    const row2 = testimonials.slice(Math.ceil(testimonials.length / 2));
-
-    return (
-        <div className="relative overflow-hidden py-8">
-            {/* Row 1 - moves left */}
-            <div className="flex gap-6 mb-6 animate-marquee-left">
-                {[...row1, ...row1, ...row1].map((t, idx) => (
-                    <TwitterTestimonialCard key={`r1-${idx}`} {...t} />
-                ))}
-            </div>
-            {/* Row 2 - moves right */}
-            <div className="flex gap-6 animate-marquee-right">
-                {[...row2, ...row2, ...row2].map((t, idx) => (
-                    <TwitterTestimonialCard key={`r2-${idx}`} {...t} />
-                ))}
-            </div>
-            {/* Fade edges */}
-            <div className="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-[#050506] to-transparent pointer-events-none z-10" />
-            <div className="absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-[#050506] to-transparent pointer-events-none z-10" />
         </div>
     );
 };
@@ -782,7 +724,7 @@ const OnboardingTutorial = () => {
                     badge="INTERACTIVE TUTORIAL"
                     badgeColor="green"
                     title="Experience OpenTriage"
-                    subtitle="Try our interactive demo — click through or auto-play!"
+                    subtitle="Explore sample scenarios with illustrative data. Live tools depend on your workspace and settings."
                 />
 
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
@@ -915,9 +857,6 @@ const OnboardingTutorial = () => {
 const LandingPage = () => {
     const navigate = useNavigate();
     const { user, role } = useAuthStore();
-    const [email, setEmail] = useState('');
-    const [emailSubmitted, setEmailSubmitted] = useState(false);
-
     // Enable scrolling on mount, disable on unmount
     useEffect(() => {
         document.documentElement.style.overflow = 'auto';
@@ -942,14 +881,6 @@ const LandingPage = () => {
         navigate('/dashboard');
     };
 
-    const handleEmailSubmit = (e) => {
-        e.preventDefault();
-        if (email) {
-            setEmailSubmitted(true);
-            setEmail('');
-        }
-    };
-
     const scrollToSection = (e, sectionId) => {
         e.preventDefault();
         const element = document.getElementById(sectionId);
@@ -960,33 +891,17 @@ const LandingPage = () => {
 
     // Data
     const features = [
-        { icon: Bot, title: 'AI-Powered Triage', description: 'Automatically classify and prioritize issues using advanced machine learning models.' },
-        { icon: Users, title: 'Mentorship Matching', description: 'Connect with experienced mentors based on skills, interests, and availability.' },
-        { icon: BarChart3, title: 'Contribution Analytics', description: 'Track your open source journey with detailed insights, streak tracking, and metrics.' },
-        { icon: GitPullRequest, title: 'PR Management', description: 'Streamline pull request reviews with AI-assisted suggestions and auto-labeling.' },
+        { icon: Search, title: 'Find an issue', description: 'Search by language, label or repository. See which issues fit your goals and why.' },
+        { icon: Users, title: 'Check before you start', description: 'See existing claims, related pull requests and how recently maintainers responded.' },
+        { icon: BarChart3, title: 'Track your progress', description: 'Follow your merged pull requests, reviews and contribution milestones.' },
+        { icon: GitPullRequest, title: 'Manage reviews', description: 'See who is waiting, which claims have stalled and what needs a maintainer next.' },
     ];
 
     const aiTechnologies = [
-        { icon: Brain, name: 'GPT-4 Integration', description: 'Advanced language understanding for intelligent issue classification.', color: 'green' },
-        { icon: Cpu, name: 'Gemini AI', description: 'Multi-modal analysis for code snippets and complex issues.', color: 'blue' },
-        { icon: Database, name: 'Vector Embeddings', description: 'Semantic search for finding related issues and contributors.', color: 'purple' },
-        { icon: Workflow, name: 'ML Pipelines', description: 'Automated workflows for improving triage accuracy.', color: 'orange' },
-    ];
-
-    const testimonials = [
-        { name: 'Ethan Walker', username: 'ethanwrites', content: "We've tried several tools, but nothing comes close in terms of accuracy and ease of use.", verified: true, avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face' },
-        { name: 'Maya Patel', username: 'mayapatel', content: 'The automation features alone have saved our team countless hours every week.', verified: true, avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=face' },
-        { name: 'Liam Brooks', username: 'liambrooks', content: 'Setup was ridiculously easy. Within 10 minutes, we were running live.', verified: true, avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face' },
-        { name: 'Sophia Carter', username: 'sophiacodes', content: 'This SaaS app has completely streamlined our onboarding process.', verified: true, avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop&crop=face' },
-        { name: 'Noah Kim', username: 'noahkim', content: 'The AI suggestions are spot on. Like having an expert assistant 24/7.', verified: true, avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face' },
-        { name: 'Ava Chen', username: 'avachen', content: 'Finally found a tool that actually understands developer workflows.', verified: true, avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face' },
-    ];
-
-    const stats = [
-        { value: '10K+', label: 'Contributors' },
-        { value: '500+', label: 'Repositories' },
-        { value: '50K+', label: 'Issues Triaged' },
-        { value: '95%', label: 'Accuracy' }
+        { icon: Compass, name: 'No key required', description: 'Find work, check availability and triage with GitHub data.', color: 'green' },
+        { icon: Cpu, name: 'On your device', description: 'Draft a small fix in a supported browser with an installed model.', color: 'blue' },
+        { icon: Bot, name: 'Your own provider', description: 'Choose a model in Settings. Your provider may charge for requests.', color: 'purple' },
+        { icon: Workflow, name: 'Local workshop', description: 'Approve Claude Code sessions and project tests in your terminal.', color: 'orange' },
     ];
 
     return (
@@ -1001,7 +916,6 @@ const LandingPage = () => {
                     <nav className="hidden md:flex items-center gap-6 text-sm">
                         <a href="#features" onClick={(e) => scrollToSection(e, 'features')} className="text-[#8c8c95] hover:text-[#ececef] transition-colors">Features</a>
                         <a href="#how-it-works" onClick={(e) => scrollToSection(e, 'how-it-works')} className="text-[#8c8c95] hover:text-[#ececef] transition-colors">How it Works</a>
-                        <a href="#testimonials" onClick={(e) => scrollToSection(e, 'testimonials')} className="text-[#8c8c95] hover:text-[#ececef] transition-colors">Reviews</a>
                         <a href="#contribute" onClick={(e) => scrollToSection(e, 'contribute')} className="text-[#8c8c95] hover:text-[#ececef] transition-colors">Contribute</a>
                     </nav>
                     {user ? (
@@ -1082,9 +996,9 @@ const LandingPage = () => {
                             </button>
                         </div>
                         <div className="flex items-center gap-8 text-sm text-[#6b6b74]">
-                            <div className="flex items-center gap-2"><Shield className="w-4 h-4" /><span>Secure OAuth</span></div>
-                            <div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4" /><span>100% Free</span></div>
-                            <div className="flex items-center gap-2"><Clock className="w-4 h-4" /><span>2 min setup</span></div>
+                            <div className="flex items-center gap-2"><Shield className="w-4 h-4" /><span>GitHub sign-in</span></div>
+                            <div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4" /><span>MIT licensed</span></div>
+                            <div className="flex items-center gap-2"><Clock className="w-4 h-4" /><span>AI optional</span></div>
                         </div>
                     </div>
 
@@ -1111,7 +1025,7 @@ const LandingPage = () => {
                                         </div>
                                         <div className="flex-1 mx-4">
                                             <div className="h-6 bg-[#26262c]/50 rounded-md flex items-center px-3">
-                                                <span className="text-xs text-[#6b6b74]">opentriage.io/dashboard</span>
+                                                <span className="text-xs text-[#6b6b74]">open-triage.vercel.app/dashboard</span>
                                             </div>
                                         </div>
                                     </div>
@@ -1119,20 +1033,6 @@ const LandingPage = () => {
                                 </div>
                             </div>
                         </TiltCard3D>
-                    </div>
-                </div>
-            </section>
-
-            {/* Stats Bar */}
-            <section className="py-12 border-y border-white/10 bg-[#0f0f12]/30">
-                <div className="max-w-6xl mx-auto px-4">
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-                        {stats.map((stat, idx) => (
-                            <div key={idx} className="text-center">
-                                <div className="text-3xl md:text-4xl font-bold text-[#ececef] mb-1">{stat.value}</div>
-                                <div className="text-sm text-[#6b6b74]">{stat.label}</div>
-                            </div>
-                        ))}
                     </div>
                 </div>
             </section>
@@ -1152,18 +1052,18 @@ const LandingPage = () => {
                 <OnboardingTutorial />
             </div>
 
-            {/* AI Technologies */}
+            {/* Optional AI */}
             <section id="ai-tech" className="py-24 px-4 scroll-mt-20">
                 <div className="max-w-6xl mx-auto">
-                    <SectionTitle badge="AI TECHNOLOGIES" badgeColor="blue" title="Powered by Advanced AI" subtitle="Cutting-edge AI models for intelligent automation." />
+                    <SectionTitle badge="OPTIONAL AI" badgeColor="blue" title="Choose how to work" subtitle="Start with GitHub. Add a model when you need one." />
                     <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
                         {aiTechnologies.map((t, idx) => <AITechCard key={idx} {...t} />)}
                     </div>
                     <div className="mt-12 p-6 bg-[#0f0f12]/50 border border-white/10 rounded-xl flex flex-col md:flex-row items-center justify-between gap-6">
                         <div>
-                            <h3 className="text-xl font-semibold text-[#ececef] mb-2">How Our AI Works</h3>
+                            <h3 className="text-xl font-semibold text-[#ececef] mb-2">Review every suggestion</h3>
                             <p className="text-[#8c8c95] max-w-2xl">
-                                OpenTriage uses LLMs and ML pipelines to analyze issues, suggest labels, match mentors, and provide insights.
+                                Quick Fix drafts code and a regression test. Run the test in your checkout before opening a pull request.
                             </p>
                         </div>
                         <a href="https://github.com/CosmicMagnetar/openTriage" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-6 py-3 bg-[#5b9dff] text-[#ececef] rounded-lg font-medium whitespace-nowrap hover:bg-[#5b9dff] transition-colors">
@@ -1172,19 +1072,6 @@ const LandingPage = () => {
                         </a>
                     </div>
                 </div>
-            </section>
-
-            {/* Testimonials - Twitter Style Marquee */}
-            <section id="testimonials" className="py-24 bg-[#050506] scroll-mt-20">
-                <div className="max-w-6xl mx-auto px-4 mb-8">
-                    <SectionTitle
-                        badge="TESTIMONIALS"
-                        badgeColor="yellow"
-                        title="Don't just take our words"
-                        subtitle="Hear what our users say about us. We're always looking for ways to improve. If you have a positive experience with us, leave a review."
-                    />
-                </div>
-                <TestimonialsMarquee testimonials={testimonials} />
             </section>
 
             {/* Contribute */}
@@ -1198,7 +1085,7 @@ const LandingPage = () => {
                             <p className="text-sm text-[#6b6b74] mb-4">Star, report issues, submit PRs.</p>
                             <span className="text-[#5fbf62] text-sm flex items-center gap-1">View Repository <ExternalLink className="w-4 h-4" /></span>
                         </a>
-                        <a href="https://github.com/CosmicMagnetar/openTriage/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer" className="group p-6 bg-[#050506] border border-white/10 rounded-xl hover:border-[#5b9dff]/50 transition-all">
+                        <a href="https://github.com/CosmicMagnetar/openTriage#contributing" target="_blank" rel="noopener noreferrer" className="group p-6 bg-[#050506] border border-white/10 rounded-xl hover:border-[#5b9dff]/50 transition-all">
                             <BookOpen className="w-10 h-10 text-[#6b6b74] group-hover:text-[#ececef] mb-4 transition-colors" />
                             <h3 className="text-lg font-semibold text-[#ececef] mb-2">Contribution Guide</h3>
                             <p className="text-sm text-[#6b6b74] mb-4">Learn how to contribute.</p>
@@ -1210,28 +1097,6 @@ const LandingPage = () => {
                             <p className="text-sm text-[#6b6b74] mb-4">Beginner-friendly issues.</p>
                             <span className="text-[#a77ef0] text-sm flex items-center gap-1">Browse Issues <ExternalLink className="w-4 h-4" /></span>
                         </a>
-                    </div>
-                </div>
-            </section>
-
-            {/* Newsletter */}
-            <section className="py-24 px-4">
-                <div className="max-w-3xl mx-auto">
-                    <div className="p-8 md:p-12 bg-[#0f0f12]/50 border border-white/10 rounded-2xl text-center">
-                        <Mail className="w-12 h-12 mx-auto mb-6 text-[#5fbf62]" />
-                        <h2 className="text-2xl md:text-3xl font-bold text-[#ececef] mb-4">Stay Ahead with OpenTriage</h2>
-                        <p className="text-[#8c8c95] mb-8">Join our newsletter for product updates, open source insights, and tips to maximize your contribution impact.</p>
-                        {emailSubmitted ? (
-                            <div className="flex items-center justify-center gap-2 text-[#5fbf62]">
-                                <CheckCircle2 className="w-5 h-5" />
-                                <span>You're all set! Check your inbox for a welcome message.</span>
-                            </div>
-                        ) : (
-                            <form onSubmit={handleEmailSubmit} className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
-                                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Enter your email" className="flex-1 px-4 py-3 bg-[#17171b] border border-white/[0.14] rounded-lg text-[#ececef] placeholder-[#6b6b74] focus:outline-none focus:border-[#57ab5a]" required />
-                                <button type="submit" className="px-6 py-3 bg-[#57ab5a] text-black rounded-lg font-medium hover:bg-[#4a944d] transition-colors">Subscribe</button>
-                            </form>
-                        )}
                     </div>
                 </div>
             </section>
@@ -1265,14 +1130,11 @@ const LandingPage = () => {
                                 <span className="text-xl font-bold text-[#ececef]">OpenTriage</span>
                             </div>
                             <p className="text-[#8c8c95] text-sm mb-6 max-w-xs leading-relaxed">
-                                AI-powered intelligence for open source communities. Transform how maintainers and contributors collaborate.
+                                Find an issue, coordinate a contribution and keep reviews moving.
                             </p>
                             <div className="flex items-center gap-3">
                                 <a href="https://github.com/CosmicMagnetar/openTriage" target="_blank" rel="noopener noreferrer" className="w-9 h-9 rounded-lg bg-[#17171b]/80 border border-white/10 flex items-center justify-center text-[#8c8c95] hover:text-[#ececef] hover:bg-[#26262c] transition-all">
                                     <Github className="w-4 h-4" />
-                                </a>
-                                <a href="#" className="w-9 h-9 rounded-lg bg-[#17171b]/80 border border-white/10 flex items-center justify-center text-[#8c8c95] hover:text-[#ececef] hover:bg-[#26262c] transition-all">
-                                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
                                 </a>
                             </div>
                         </div>
@@ -1283,8 +1145,7 @@ const LandingPage = () => {
                             <ul className="space-y-3 text-sm">
                                 <li><a href="#features" onClick={(e) => scrollToSection(e, 'features')} className="text-[#8c8c95] hover:text-[#ececef] transition-colors">Features</a></li>
                                 <li><a href="#how-it-works" onClick={(e) => scrollToSection(e, 'how-it-works')} className="text-[#8c8c95] hover:text-[#ececef] transition-colors">How it Works</a></li>
-                                <li><a href="#testimonials" onClick={(e) => scrollToSection(e, 'testimonials')} className="text-[#8c8c95] hover:text-[#ececef] transition-colors">Reviews</a></li>
-                                <li><a href="#ai-tech" onClick={(e) => scrollToSection(e, 'ai-tech')} className="text-[#8c8c95] hover:text-[#ececef] transition-colors">AI Technologies</a></li>
+                                <li><a href="#ai-tech" onClick={(e) => scrollToSection(e, 'ai-tech')} className="text-[#8c8c95] hover:text-[#ececef] transition-colors">Optional AI</a></li>
                             </ul>
                         </div>
 
@@ -1293,7 +1154,7 @@ const LandingPage = () => {
                             <h4 className="text-[#ececef] font-semibold mb-4">Resources</h4>
                             <ul className="space-y-3 text-sm">
                                 <li><a href="https://github.com/CosmicMagnetar/openTriage" target="_blank" rel="noopener noreferrer" className="text-[#8c8c95] hover:text-[#ececef] transition-colors flex items-center gap-1">Documentation <ExternalLink className="w-3 h-3" /></a></li>
-                                <li><a href="https://github.com/CosmicMagnetar/openTriage/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer" className="text-[#8c8c95] hover:text-[#ececef] transition-colors flex items-center gap-1">Contributing <ExternalLink className="w-3 h-3" /></a></li>
+                                <li><a href="https://github.com/CosmicMagnetar/openTriage#contributing" target="_blank" rel="noopener noreferrer" className="text-[#8c8c95] hover:text-[#ececef] transition-colors flex items-center gap-1">Contributing <ExternalLink className="w-3 h-3" /></a></li>
                                 <li><a href="https://github.com/CosmicMagnetar/openTriage/issues" target="_blank" rel="noopener noreferrer" className="text-[#8c8c95] hover:text-[#ececef] transition-colors flex items-center gap-1">Issues <ExternalLink className="w-3 h-3" /></a></li>
                                 <li><a href="https://github.com/CosmicMagnetar/openTriage/releases" target="_blank" rel="noopener noreferrer" className="text-[#8c8c95] hover:text-[#ececef] transition-colors flex items-center gap-1">Changelog <ExternalLink className="w-3 h-3" /></a></li>
                             </ul>
@@ -1303,8 +1164,6 @@ const LandingPage = () => {
                         <div>
                             <h4 className="text-[#ececef] font-semibold mb-4">Legal</h4>
                             <ul className="space-y-3 text-sm">
-                                <li><a href="#" className="text-[#8c8c95] hover:text-[#ececef] transition-colors">Privacy Policy</a></li>
-                                <li><a href="#" className="text-[#8c8c95] hover:text-[#ececef] transition-colors">Terms of Service</a></li>
                                 <li><a href="https://github.com/CosmicMagnetar/openTriage/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" className="text-[#8c8c95] hover:text-[#ececef] transition-colors flex items-center gap-1">MIT License <ExternalLink className="w-3 h-3" /></a></li>
                             </ul>
                         </div>
@@ -1313,7 +1172,7 @@ const LandingPage = () => {
                     {/* Bottom bar */}
                     <div className="pt-8 border-t border-white/[0.06] flex flex-col md:flex-row items-center justify-between gap-4">
                         <div className="flex items-center gap-6 text-sm text-[#6b6b74]">
-                            <p>© 2024 OpenTriage. All rights reserved.</p>
+                            <p>OpenTriage · MIT License</p>
                         </div>
                         <p className="text-sm text-[#6b6b74] flex items-center gap-1">
                             Built with <Heart className="w-3.5 h-3.5 text-[#f0605a] fill-[#f0605a]" /> for the open source community
@@ -1322,23 +1181,6 @@ const LandingPage = () => {
                 </div>
             </footer>
 
-            {/* CSS for marquee animation */}
-            <style>{`
-                @keyframes marquee-left {
-                    0% { transform: translateX(0); }
-                    100% { transform: translateX(-33.33%); }
-                }
-                @keyframes marquee-right {
-                    0% { transform: translateX(-33.33%); }
-                    100% { transform: translateX(0); }
-                }
-                .animate-marquee-left {
-                    animation: marquee-left 30s linear infinite;
-                }
-                .animate-marquee-right {
-                    animation: marquee-right 30s linear infinite;
-                }
-            `}</style>
         </div>
     );
 };

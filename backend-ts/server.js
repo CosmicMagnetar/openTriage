@@ -33,10 +33,9 @@ app.prepare().then(() => {
     path: "/socket.io",
     cors: {
       origin: [
-        "http://localhost:5173",
-        "http://localhost:3000",
-        "https://open-triage.vercel.app",
-        "https://opentriage.onrender.com",
+        process.env.FRONTEND_URL || "https://open-triage.vercel.app",
+        ...(process.env.EXTRA_FRONTEND_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean),
+        ...(dev ? ["http://localhost:5173", "http://localhost:3000"] : []),
       ],
       methods: ["GET", "POST"],
       credentials: true,

@@ -503,6 +503,11 @@ export function IssueDetail({ owner, repo, number, onClose, standalone = false }
               {v.issue.labels.map((l) => <Tag key={l}>{l}</Tag>)}
             </>}>{v.issue.title}</Title>
 
+            {!isMaintainer && (canClaim || v.mine.claimed) && (
+              <Button onClick={() => navigate('/dashboard/workshop', {
+                state: { task: `Fix ${owner}/${repo}#${number} — ${v.issue.title}` },
+              })}>Open in Workshop</Button>
+            )}
             <Block title={isMaintainer ? 'Status' : 'Can I pick this up?'}>
               <div className="flex flex-wrap items-center gap-2">
                 <Tag color={avail.color}>{avail.label}</Tag>

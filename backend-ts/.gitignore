@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local embedded replicas and SQLite journals
+*.db
+*.db-*
+*.sqlite*

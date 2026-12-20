@@ -12,8 +12,38 @@ import {
   AVAILABILITY, Button, Dot, Pulse, Empty, ErrorLine, Input, Page, RESPONSIVENESS, Ref, Row, Segments, SkeletonRows, Stagger,
   StaggerItem, Tag, VERDICT, timeAgo,
 } from './ui';
-import { InterestsEditor, OpportunityRows, useOpportunities } from './opportunities';
-import { GoalsStrip, RepoRecommendations } from './forYou';
+import { InterestsEditor, OpportunityRows, useSignals, useOpportunities } from './opportunities';
+import { GoalsStrip, RepoRecommendations, useGoals } from './forYou';
+
+import { levelTitle } from './badges/registry';
+import usePrefs from '../../stores/prefsStore';
+
+function ContributorRange({ search }) {
+  const journey = useQuery(keys.journey(), o => workApi.journey(o), { staleMs: 30 * 60_000 });
+  const goals = useGoals().data?.goals;
+  const signals = useSignals().data;
+  const preferred = usePrefs(s => s.languages);
+  const languages = [...new Set([...(goals?.languages ?? []), ...preferred, ...(signals?.languages ?? []).map(l => l.name)])];
+  const level = journey.data?.level;
+  const merged = journey.data?.stats?.prsMerged;
+  const small = goals?.hoursPerWeek === 2 || !merged;
+  const size = goals?.issueSize || (small ? 'small' : 'medium');
+  const label = { small: 'good first issue', medium: 'help wanted', large: 'size/L' }[size];
+  const reason = goals?.issueSize ? 'Based on your saved preference' : goals?.hoursPerWeek === 2 ? 'With two hours a week' :
+    merged ? 'With merged PRs behind you' : 'For a low-commitment start';
+  return (
+    <section className="py-3 flex flex-col gap-2 fs-13" aria-label="Your contribution range">
+      {level && <strong>Level {level.level} · {levelTitle(level.level)} · {level.xp} XP · {level.nextXp - level.xp} XP to the next level</strong>}
+      <p className="text-[var(--text-2)]">{reason}, try {size} issues. Search by a common label, then check the scope and pickup advice.</p>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => search(label, '')}>Search “{label}”</Button>
+        {languages.slice(0, 3).map(language => (
+          <Button key={language} onClick={() => search(label, language)}>{language} · {label}</Button>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 const FIELDS = ['q', 'language', 'label', 'repo'];
 
@@ -102,7 +132,14 @@ export default function FindWorkPage() {
         </div>
       )}
       {mode === 'for' && (
-        <div className="px-5 pt-3"><GoalsStrip /></div>
+        <div className="px-5 pt-3">
+          <ContributorRange search={(label, language) => {
+            const next = { label, language, q: '', repo: '', newcomer: 'false' };
+            setDraft(next);
+            apply(next);
+          }} />
+          <GoalsStrip />
+        </div>
       )}
       {mode === 'for' && tuning && (
         <div className="px-5 py-4 border-b border-[var(--line-soft)] bg-[var(--panel)]"><InterestsEditor /></div>

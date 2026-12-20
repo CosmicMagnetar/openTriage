@@ -7,7 +7,7 @@
  * - Short secondary-rate-limit waits (Retry-After ≤ 10 s) are retried once.
  * Server-side jobs use serverOctokit(), which picks from GITHUB_TOKENS.
  */
-import { createHash } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import type { Octokit } from "@octokit/rest";
 
 /**
@@ -135,9 +135,18 @@ export async function conditionalRequest(token: string, url: string, send: (o: R
     }
 }
 
+// Repository names alone do not identify what an authenticated reader can see.
+const readerScopes = new WeakMap<Octokit, string>();
+export function readerScope(client: Octokit): string {
+    const scope = readerScopes.get(client) ?? randomUUID();
+    readerScopes.set(client, scope);
+    return scope;
+}
+
 export function createGitHubClient(token: string): Octokit {
     const Client = OctokitClass();
     const octokit = new Client({ auth: token, userAgent: "OpenTriage" });
+    readerScopes.set(octokit, createHash("sha256").update(token).digest("hex"));
     octokit.hook.wrap("request", (request, options) => {
         const url = octokit.request.endpoint(options as never).url;
         return conditionalRequest(token, url, request as never, options as unknown as RequestOptions) as never;

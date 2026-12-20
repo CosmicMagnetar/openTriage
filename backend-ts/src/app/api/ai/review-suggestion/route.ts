@@ -1,3 +1,4 @@
+import { sponsoredKey } from "@/lib/ai/billing";
 /**
  * AI Review Suggestion Route
  * 
@@ -8,7 +9,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
+const OPENROUTER_API_KEY = sponsoredKey();
 
 interface ReviewSuggestionRequest {
     code: string;

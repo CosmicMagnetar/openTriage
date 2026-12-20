@@ -1,3 +1,4 @@
+import { sponsoredKey } from "@/lib/ai/billing";
 /**
  * OpenTriageAgent
  *
@@ -104,7 +105,7 @@ export class OpenTriageAgent {
         sessionId: string,
         apiKey?: string
     ) {
-        this.apiKey = apiKey || process.env.OPENROUTER_API_KEY || "";
+        this.apiKey = apiKey || sponsoredKey() || "";
         this.sessionId = sessionId;
         this.mcpServer = new MCPServer(githubAccessToken, {
             maxToolCalls: MAX_TOOL_CALLS,

@@ -17,3 +17,9 @@ New or moved top-level folder? Update the table in AGENTS.md.
 
 #### AI use
 <!-- e.g. "Written with help from <tool>" or "None". You must be able to explain every change yourself. -->
+
+#### Release checks
+- [ ] Named the affected workspace and added a regression case or explained manual verification.
+- [ ] Checked loading, empty and error states where relevant.
+- [ ] Checked account isolation, provider cost and cache invalidation where relevant.
+- [ ] Documented changed environment variables, migrations and rollback steps where relevant.

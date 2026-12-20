@@ -44,3 +44,8 @@ docker-compose*.yml
 # Misc
 README.md
 *.md
+
+# Local embedded replicas and SQLite journals
+*.db
+*.db-*
+*.sqlite*

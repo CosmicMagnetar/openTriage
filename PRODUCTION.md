@@ -1,0 +1,56 @@
+# OpenTriage operator guide
+
+## Before accepting users
+
+Treat credentials previously committed to the legacy Python environment as compromised. Revoke the exposed OpenRouter key and replace the GitHub OAuth secret at the provider. Review usage and billing, invalidate any reused signing secrets and check the old database configuration for credentials. Never copy those values into another environment. Keep incident details private. Redaction in a new commit does not revoke credentials or remove earlier revisions.
+
+If a signing secret was also used to encrypt personal provider keys, plan for users to re-enter their keys or migrate them securely before rotation. The current implementation returns no usable key when decryption fails. Keep reviewed backups separate from the deployment.
+
+## Run a staging instance
+
+Use Node 22 and npm. Run commands from the repository root unless indicated otherwise. The active backend is a long-running Next.js and Socket.IO server. The frontend is static Vite output. The legacy root Compose stack is separate.
+
+1. Create a dedicated GitHub OAuth app and an empty staging Turso database. Configure the callback as the public API origin followed by `/api/auth/github/callback`. Use separate OAuth apps and databases for staging and production.
+2. Install both applications with `npm ci --ignore-scripts` in each directory. Configure the following values through the process environment. For local development use ignored `.env.local` files. Export `PORT`, `HOSTNAME` and `NODE_ENV` in the shell before starting the custom server.
+3. Review [the schema](backend-ts/src/db/schema.ts) and [SQL changes](backend-ts/src/db/migrations). On an **empty staging database only**, run `npm run db:push` in backend-ts and review the proposed changes. For existing installations, back up first, compare the actual schema and use reviewed migrations. CI never changes your database.
+4. Start `npm run dev` in backend-ts and frontend_new in separate terminals. Verify sign-in, sign-out and role switching before adding model keys. A build or health response alone does not prove OAuth works.
+
+| Setting | Where | Purpose |
+| --- | --- | --- |
+| API_URL | Backend | External API origin, e.g. http://localhost:3001 for development. No trailing slash |
+| FRONTEND_URL | Backend | Exact web origin, e.g. http://localhost:5173. Used for OAuth redirects and CORS |
+| EXTRA_FRONTEND_ORIGINS | Backend | Optional comma-separated exact origins for known previews. No wildcard |
+| GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET | Backend | Dedicated OAuth app. Review requested scopes, including repo and read:org, before rollout |
+| JWT_SECRET, AI_KEY_SECRET | Backend | Independent high-entropy secrets kept stable across replicas. Generate each separately with a secret manager |
+| TURSO_DATABASE_URL, TURSO_AUTH_TOKEN | Backend | Database endpoint and credential for this environment |
+| REPLICA_DB_PATH | Backend | Writable, instance-specific absolute path **outside the Git checkout**. The legacy tracked replica.db is empty and must remain empty |
+| SYNC_INTERVAL | Backend | Replica synchronization interval in seconds, default 60 |
+| ALLOW_SPONSORED_AI | Backend | Omit or set to false. Only literal true enables operator-funded model and engine paths |
+| VITE_BACKEND_URL | Frontend build | Public API origin only. Never put a secret in a Vite variable |
+
+For a production build run `npm run build` in each application. Serve `frontend_new/build` with an SPA fallback to index.html. Start the API using `NODE_ENV=production npm start` in backend-ts or build `docker build -t opentriage-api backend-ts`. Supply credentials at runtime, mount writable replica storage and forward WebSocket upgrades. The container listens on 7860 by default. Use HTTPS and a dedicated hostname for each service.
+
+## Costs and privacy
+
+- Keep OPENROUTER_API_KEY, AI_ENGINE_URL, AI_ENGINE_API_KEY and shared model credentials out of the default installation. Disable unused legacy services separately. The backend switch covers the active TypeScript service, not other independently deployed services or direct use of previously exposed keys.
+- Find work, pickup advice, basic repo context and review queues use GitHub data. GitHub requests, compute, bandwidth and database operations still consume quotas.
+- **Fix on device** appears only when the browser reports an available model. The snippet stays in the browser. If a download is available, the user can explicitly start it. There is no automatic download or paid retry.
+- **Generate with my key** sends the task, snippet and example through the server to the signed-in user's chosen provider. Limit each request to 800 task characters, 3,000 source characters, 80 lines and 1,000 example characters. The 10-second per-process cooldown is not a distributed spending limit. Add ingress body limits, account quotas and provider budget alerts before scaling.
+- **Workshop** runs in a trusted checkout. Each run asks for approval in the terminal. Test output is visible to the paired origin. Stop the helper to revoke its code. Disconnecting the page does not terminate a child process.
+- Public repo explanations can be reused by commit. Personal Quick Fix snippets are not placed in the shared cache. Repository lens, response, tree and file caches use reader-specific keys. Verify account isolation and permission changes on a private staging repository before launch.
+
+## Release checklist
+
+1. Require both jobs in **Verify OpenTriage** on protected branches. Use read-only pull request permissions and keep secrets out of dependency installation, tests and image builds. Enable secret scanning and push protection in the repository if available. The included path and pattern guard has limited coverage.
+2. Run the [verification workflow](.github/workflows/verify.yml) on a clean checkout. The server smoke test uses a disposable local users table. The container test runs without network access. Neither test exercises production data.
+3. Release the matching backend and frontend revision to staging through your existing hosts. Configure GitHub environments named staging and production with WEB_ORIGIN and API_ORIGIN. Run **Check deployed OpenTriage** against staging. This checks live routing, the API origin in the built bundle, CORS, database readiness and signed-out rejection. It does not deploy anything.
+4. Use two test accounts to verify contributor search, issue ownership, local and personal-key fixes, maintainer review queues and access revocation. Check denied permissions, expired sessions, an unavailable provider and slow GitHub responses. Confirm no operator inference traffic with sponsored AI disabled.
+5. Record the previous frontend deployment ID, API image digest and compatible database version. Promote the tested pair only after approval. Repeat the [deployment checks](.github/workflows/smoke.yml) against production. If sign-in breaks, errors rise or unexpected billing occurs, disable sponsored inference and restore the previous compatible pair. Never roll back to leaked credentials.
+
+## Performance and launch criteria
+
+Measure cold and warm p50 and p95 time to usable results on Find work and Triage. Track upstream GitHub requests per view, remaining rate budget, stale responses, database reads, 5xx errors and provider requests by billing mode. Exclude tokens, task content, private repo names and user identifiers from metrics. Compare with a baseline on the same fixture. The concurrency regression tests count calls, not production latency.
+
+Start with a small pilot across both roles. Observe whether contributors can find an available issue, produce a tested fix and open a PR. Ask maintainers whether pickup advice reduced duplicate work and whether they could find a waiting review. Publish examples with permission. Track return contributors, time to first review and merged fixes alongside stars.
+
+Before a public campaign, publish a reviewed privacy notice, retention and deletion instructions, a private reporting channel and an accurate walkthrough of the shipped release. Verify the claims using pilot evidence. Avoid advertising model accuracy, adoption numbers or savings without measurements.
