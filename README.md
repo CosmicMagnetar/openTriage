@@ -2,7 +2,7 @@
 
 **Find an open issue you can take. See who needs a review. Get one useful thing done today.**
 
-[Open the app](https://open-triage.vercel.app) · [Contribute](#contributing) · [Self-host](PRODUCTION.md) · [MIT license](LICENSE)
+[Open the app](https://open-triage.vercel.app) · [Contribute](#contributing) · [Self-host](PRODUCTION.md) · [Report a security issue](.github/SECURITY.md) · [MIT license](LICENSE)
 
 ![OpenTriage workspace preview](frontend_new/public/dashboard-preview.png)
 

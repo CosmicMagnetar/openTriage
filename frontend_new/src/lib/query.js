@@ -22,7 +22,13 @@ const active = new Map(); // key -> { fetcher, staleMs, count } for mounted quer
 let scope = 'anon'; // per-user namespace so accounts never see each other's cache
 
 export function setQueryScope(id) {
-  scope = id || 'anon';
+  const next = id || 'anon';
+  if (scope === next) return;
+  scope = next;
+  entries.clear();
+  inflight.clear();
+  active.clear();
+  listeners.forEach(group => group.forEach(notify => notify()));
 }
 
 const storageKey = (key) => `${STORAGE_PREFIX}${scope}:${key}`;
@@ -71,14 +77,14 @@ export function fetchQuery(key, fetcher, { fresh = false } = {}) {
   const p = Promise.resolve()
     .then(() => fetcher({ fresh }))
     .then((data) => {
-      write(key, { data, error: null, updatedAt: Date.now(), refreshing: false });
+      if (inflight.get(key) === p) write(key, { data, error: null, updatedAt: Date.now(), refreshing: false });
       return data;
     })
     .catch((error) => {
-      write(key, { error, refreshing: false });
+      if (inflight.get(key) === p) write(key, { error, refreshing: false });
       throw error;
     })
-    .finally(() => inflight.delete(key));
+    .finally(() => { if (inflight.get(key) === p) inflight.delete(key); });
   inflight.set(key, p);
   return p;
 }
@@ -114,6 +120,8 @@ export function markStale(test) {
 }
 
 export function clearQueryCache() {
+  scope = 'anon';
+  active.clear();
   entries.clear();
   inflight.clear();
   try {

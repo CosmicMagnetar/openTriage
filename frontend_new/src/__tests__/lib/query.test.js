@@ -1,5 +1,5 @@
 import { renderHook, act, waitFor } from '@testing-library/react';
-import { clearQueryCache, fetchQuery, prefetch, useQuery } from '../../lib/query';
+import { setQueryScope, clearQueryCache, fetchQuery, prefetch, useQuery } from '../../lib/query';
 
 describe('query cache', () => {
   beforeEach(() => {
@@ -60,4 +60,32 @@ describe('query cache', () => {
     prefetch('g', fetcher, 60_000);
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+});
+
+it('discards an old account response even when a new request uses the same key', async () => {
+  clearQueryCache();
+  setQueryScope('first');
+  let release;
+  const pending = fetchQuery('private', () => new Promise(resolve => { release = resolve; }));
+  await Promise.resolve();
+  setQueryScope('second');
+  await fetchQuery('private', async () => 'second result');
+  release('first result');
+  await pending;
+  const { result } = renderHook(() => useQuery('private', vi.fn()));
+  expect(result.current.data).toBe('second result');
+  expect(localStorage.setItem).not.toHaveBeenCalledWith('ot:q:second:private', expect.stringContaining('first result'));
+});
+
+it('does not repopulate the cache after sign-out', async () => {
+  clearQueryCache();
+  setQueryScope('private');
+  let release;
+  const pending = fetchQuery('detail', () => new Promise(resolve => { release = resolve; }));
+  await Promise.resolve();
+  clearQueryCache();
+  localStorage.setItem.mockClear();
+  release('private result');
+  await pending;
+  expect(localStorage.setItem).not.toHaveBeenCalled();
 });

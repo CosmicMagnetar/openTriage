@@ -122,6 +122,12 @@ export async function middleware(request: NextRequest) {
 
     // Handle actual requests
     const response = NextResponse.next();
+    response.headers.set("X-Content-Type-Options", "nosniff");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    response.headers.append("Vary", "Origin");
+    if (request.headers.has("Authorization")) {
+        response.headers.set("Cache-Control", "private, no-store");
+    }
 
     if (isAllowedOrigin) {
         response.headers.set("Access-Control-Allow-Origin", origin);

@@ -25,3 +25,12 @@ test("only configured frontend origins receive CORS access", async () => {
         expect(response.headers.get("access-control-allow-origin")).toBe(origin === allowed ? allowed : "");
     }
 });
+
+test("requests with credentials cannot enter a shared HTTP cache", async () => {
+    const response = await middleware(new NextRequest("https://api.example/api/health", {
+        headers: { authorization: "Bearer fixture" },
+    }));
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("vary")).toContain("Origin");
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+});

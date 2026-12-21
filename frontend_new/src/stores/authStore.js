@@ -58,6 +58,8 @@ const useAuthStore = create((set, get) => ({
   isLoggingOut: false,
 
   setAuth: (token, user) => {
+    setQueryScope(user?.id);
+    writeCachedUser(user);
     localStorage.setItem("token", token);
     axios.defaults.headers.common["Authorization"] = `Bearer ${token}`;
     set({
@@ -101,6 +103,7 @@ const useAuthStore = create((set, get) => ({
 
     try {
       const response = await axios.get(`${API}/auth/me`);
+      if (isLoggingOut || localStorage.getItem("token") !== token) return;
       setQueryScope(response.data.id);
       let me = response.data;
       // The workspace you picked on this device wins. If something else changed the
@@ -109,6 +112,7 @@ const useAuthStore = create((set, get) => ({
       if (chosen && chosen !== me.role) {
         try {
           const r = await axios.post(`${API}/auth/select-role`, { role: chosen });
+          if (isLoggingOut || localStorage.getItem("token") !== token) return;
           localStorage.setItem("token", r.data.token);
           axios.defaults.headers.common["Authorization"] = `Bearer ${r.data.token}`;
           me = { ...me, role: r.data.role };
@@ -117,6 +121,7 @@ const useAuthStore = create((set, get) => ({
           /* keep the server's value if re-applying fails */
         }
       }
+      if (isLoggingOut || get().isLoggingOut) return;
       writeCachedUser(me);
       set({
         token: get().token ?? token,
@@ -125,6 +130,7 @@ const useAuthStore = create((set, get) => ({
         isLoading: false,
       });
     } catch (error) {
+      if (isLoggingOut || localStorage.getItem("token") !== token) return;
       const status = error?.response?.status;
       if (status === 401 || status === 403) {
         // Token is invalid or expired: sign out.

@@ -6,9 +6,10 @@
  *
  * Usage from any API route:
  *   import { getIO, emitStageUpdate } from "@/lib/socket";
- *   emitStageUpdate(sessionId, { stage: 2, label: "Generating answer" });
+ *   emitStageUpdate(userId, sessionId, { stage: 2, label: "Generating answer" });
  */
 
+import { sessionRoom } from "../../session-room";
 import type { Server as SocketIOServer } from "socket.io";
 
 /* ------------------------------------------------------------------ */
@@ -47,6 +48,7 @@ export interface StageUpdatePayload {
  * Emit a `stage_update` event to every client in the given RAG session room.
  */
 export function emitStageUpdate(
+    userId: string,
     sessionId: string,
     payload: StageUpdatePayload,
 ): void {
@@ -55,21 +57,10 @@ export function emitStageUpdate(
         console.warn("[socket] Cannot emit stage_update — Socket.io not initialised");
         return;
     }
-    io.to(`rag:${sessionId}`).emit("stage_update", {
+    const room = sessionRoom(userId, sessionId);
+    if (!room) return;
+    io.to(room).emit("stage_update", {
         sessionId,
-        timestamp: new Date().toISOString(),
-        ...payload,
-    });
-}
-
-/**
- * Broadcast a `stage_update` to ALL connected clients (useful if the
- * caller doesn't track per-session rooms).
- */
-export function broadcastStageUpdate(payload: StageUpdatePayload): void {
-    const io = getIO();
-    if (!io) return;
-    io.emit("stage_update", {
         timestamp: new Date().toISOString(),
         ...payload,
     });

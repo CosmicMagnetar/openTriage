@@ -110,6 +110,8 @@ function App() {
     }
 
     if (token) {
+      // A different OAuth identity must never hydrate the previous account.
+      localStorage.removeItem("ot_user");
       localStorage.setItem("token", token);
       // Clean URL immediately - redirect to dashboard
       window.history.replaceState({}, document.title, "/dashboard");
