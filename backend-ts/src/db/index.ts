@@ -2,7 +2,7 @@ import { createClient, type Client } from "@libsql/client";
 import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
 import * as schema from "./schema";
 import path from "path";
-import os from "os";
+import { tursoConnection } from "./connection";
 
 /**
  * Turso Embedded Replicas Setup
@@ -32,39 +32,17 @@ let _db: LibSQLDatabase<typeof schema> | null = null;
 
 function getClient(): Client {
     if (!_client) {
-        // Check environment variables
-        if (!process.env.TURSO_DATABASE_URL) {
-            console.error("[DB] TURSO_DATABASE_URL not set. Using file-only mode.");
-        }
-        if (!process.env.TURSO_AUTH_TOKEN) {
-            console.warn("[DB] TURSO_AUTH_TOKEN not set. Remote sync will not work.");
-        }
-
-        // Determine replica path (works on Hugging Face Spaces and local)
+        const remote = tursoConnection();
         const replicaPath = process.env.REPLICA_DB_PATH || path.join(process.cwd(), "replica.db");
-        
-        console.log(`[DB] Setting up Turso Embedded Replicas:`);
-        console.log(`  • Local replica: ${replicaPath}`);
-        console.log(`  • Remote sync URL: ${process.env.TURSO_DATABASE_URL?.slice(0, 30)}...`);
-        console.log(`  • Sync interval: ${process.env.SYNC_INTERVAL || "60"}s`);
-        
-        try {
-            _client = createClient({
-                // Local embedded replica for fast reads
-                url: `file:${replicaPath}`,
-                // Remote Turso database for syncing (optional)
-                syncUrl: process.env.TURSO_DATABASE_URL,
-                authToken: process.env.TURSO_AUTH_TOKEN,
-                // Sync interval: 60 seconds (adjust as needed)
-                syncInterval: parseInt(process.env.SYNC_INTERVAL || "60"),
-                // Optional: Encryption key for replica (if you want encrypted local storage)
-                encryptionKey: process.env.REPLICA_ENCRYPTION_KEY,
-            });
-            console.log("[DB] ✅ Client initialized successfully");
-        } catch (error: any) {
-            console.error("[DB] ❌ Failed to initialize client:", error?.message);
-            throw error;
+        const interval = Number(process.env.SYNC_INTERVAL || "60");
+        if (!Number.isSafeInteger(interval) || interval < 1) {
+            throw new Error("SYNC_INTERVAL must be a positive number of seconds");
         }
+        _client = createClient({
+            url: `file:${replicaPath}`,
+            ...(remote && { syncUrl: remote.url, authToken: remote.authToken, syncInterval: interval }),
+            encryptionKey: process.env.REPLICA_ENCRYPTION_KEY,
+        });
     }
     return _client;
 }
@@ -87,8 +65,7 @@ export async function syncReplica(): Promise<void> {
  * Returns info about the local replica file and last sync time.
  */
 export async function getReplicaStatus(): Promise<{
-    replicaPath: string;
-    syncUrl: string;
+    remoteConfigured: boolean;
     syncIntervalSeconds: number;
     replicaInitialized: boolean;
 }> {
@@ -104,8 +81,7 @@ export async function getReplicaStatus(): Promise<{
     }
     
     return {
-        replicaPath,
-        syncUrl: process.env.TURSO_DATABASE_URL?.slice(0, 50) + "..." || "unknown",
+        remoteConfigured: Boolean(tursoConnection()),
         syncIntervalSeconds: parseInt(process.env.SYNC_INTERVAL || "60"),
         replicaInitialized,
     };
@@ -113,16 +89,7 @@ export async function getReplicaStatus(): Promise<{
 
 export const db = new Proxy({} as LibSQLDatabase<typeof schema>, {
     get(_target, prop, receiver) {
-        try {
-            if (!_db) {
-                const client = getClient();
-                _db = drizzle(client, { schema });
-                console.log("[DB] ✅ Drizzle instance initialized");
-            }
-            return Reflect.get(_db, prop, receiver);
-        } catch (error: any) {
-            console.error("[DB Proxy] Error:", error?.message);
-            throw error;
-        }
+        _db ??= drizzle(getClient(), { schema });
+        return Reflect.get(_db, prop, receiver);
     },
 });

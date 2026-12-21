@@ -22,11 +22,13 @@ Use Node 22 and npm. Run commands from the repository root unless indicated othe
 | EXTRA_FRONTEND_ORIGINS | Backend | Optional comma-separated exact origins for known previews. No wildcard |
 | GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET | Backend | Dedicated OAuth app. Review requested scopes, including repo and read:org, before rollout |
 | JWT_SECRET, AI_KEY_SECRET | Backend | Independent high-entropy secrets kept stable across replicas. Generate each separately with a secret manager |
-| TURSO_DATABASE_URL, TURSO_AUTH_TOKEN | Backend | Database endpoint and credential for this environment |
-| REPLICA_DB_PATH | Backend | Writable, instance-specific absolute path **outside the Git checkout**. The legacy tracked replica.db is empty and must remain empty |
+| TURSO_DATABASE_URL, TURSO_AUTH_TOKEN | Backend | Use the existing libsql:// or https:// endpoint and a separate token. Never put credentials in the URL |
+| REPLICA_DB_PATH | Backend | Writable, instance-specific absolute path **outside the Git checkout**. Keep the same replica path and encryption key across upgrades. Local replicas are excluded from Git and Docker |
 | SYNC_INTERVAL | Backend | Replica synchronization interval in seconds, default 60 |
 | ALLOW_SPONSORED_AI | Backend | Omit or set to false. Only literal true enables operator-funded model and engine paths |
 | VITE_BACKEND_URL | Frontend build | Public API origin only. Never put a secret in a Vite variable |
+
+Production requires the Turso endpoint and token for both reads and writes. Only the disposable CI fixture sets ALLOW_LOCAL_REPLICA=true with an explicit replica path and no credentials. Do not use that override for your deployment. Readiness checks the local users table, so verify remote sync separately during staging.
 
 For a production build run `npm run build` in each application. Serve `frontend_new/build` with an SPA fallback to index.html. Start the API using `NODE_ENV=production npm start` in backend-ts or build `docker build -t opentriage-api backend-ts`. Supply credentials at runtime, mount writable replica storage and forward WebSocket upgrades. The container listens on 7860 by default. Use HTTPS and a dedicated hostname for each service.
 

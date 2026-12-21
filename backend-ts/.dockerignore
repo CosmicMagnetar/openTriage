@@ -49,3 +49,9 @@ README.md
 *.db
 *.db-*
 *.sqlite*
+
+*.pem
+*.key
+*-wal
+*-shm
+*-info
