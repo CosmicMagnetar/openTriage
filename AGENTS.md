@@ -8,7 +8,7 @@ Guidance for anyone, human or AI agent, working in this repository. Read this fi
 
 OpenTriage is a personal hub for open source. Contributors find repos, issues, programs and bounties that fit them. Maintainers see what needs them across the repos they maintain. Everything runs on free tiers and live public APIs (no hand-kept lists).
 
-- Live frontend: `frontend_new/` (Vite + React 18, react-router 6, Tailwind, Radix/shadcn, framer-motion), deployed on Vercel.
+- Live frontend: `frontend_new/` (Vite + React 18, react-router 7, Tailwind, Radix/shadcn, framer-motion), deployed on Vercel.
 - Live backend: `backend-ts/` (Next.js 16 API routes behind a custom `server.js` with socket.io), Drizzle ORM on libSQL/Turso (embedded replica).
 - Auth: GitHub OAuth, then an OpenTriage JWT. GitHub calls for a user use **that user's own token**.
 - Work only on the feature branch (`feat/workspace-ui`), never `main`, until it is approved to merge.
@@ -36,7 +36,6 @@ OpenTriage is a personal hub for open source. Contributors find repos, issues, p
 | [.agents/skills/](.agents/skills/) | Task guides for this repo, each with optional `evals/evals.json` | yes |
 | [extension/](extension/) | Browser extension for GitHub pages | yes |
 | [ai-engine/](ai-engine/) | Backup of the FastAPI service on a Hugging Face Space (OpenRouter). Auxiliary | yes |
-| [backend/](backend/), [frontend/](frontend/) | Legacy Python backend and old frontend. **Do not build on these** | legacy |
 
 ## Build and test
 

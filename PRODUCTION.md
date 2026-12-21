@@ -8,7 +8,7 @@ If a signing secret was also used to encrypt personal provider keys, plan for us
 
 ## Run a staging instance
 
-Use Node 22 and npm. Run commands from the repository root unless indicated otherwise. The active backend is a long-running Next.js and Socket.IO server. The frontend is static Vite output. The legacy root Compose stack is separate.
+Use Node 22 and npm. Run commands from the repository root unless indicated otherwise. The active backend is a long-running Next.js and Socket.IO server. The frontend is static Vite output. Root Compose runs only the active API by default. Run `docker compose up --build backend-ts` after configuring backend-ts/.env.local and the staging database. Redis and the optional AI engine require the auxiliary profile and separate review. Run the web development server separately. Use `./check_system.sh` for local readiness, or supply WEB_ORIGIN and API_ORIGIN for deployed checks.
 
 1. Create a dedicated GitHub OAuth app and an empty staging Turso database. Configure the callback as the public API origin followed by `/api/auth/github/callback`. Use separate OAuth apps and databases for staging and production.
 2. Install both applications with `npm ci --ignore-scripts` in each directory. Configure the following values through the process environment. For local development use ignored `.env.local` files. Export `PORT`, `HOSTNAME` and `NODE_ENV` in the shell before starting the custom server.

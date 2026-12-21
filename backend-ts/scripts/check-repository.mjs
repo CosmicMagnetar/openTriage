@@ -14,13 +14,10 @@ for (const path of files.split('\0').filter(Boolean)) {
     const stat = lstatSync(file, { throwIfNoEntry: false });
     if (!stat?.isFile()) continue;
     const env = /(^|\/)\.env($|\.)/.test(path) && !/\.(example|sample|template)$/.test(path);
-    const replica = /\.(db|sqlite3?)(-.+)?$/.test(path);
+    const replica = /(?:\.(db|sqlite3?)(-.+)?|-(wal|shm))$/.test(path);
     if (replica && !stat.size) continue;
     const text = readFileSync(file, 'utf8');
-    const legacyStub = path === 'backend/.env' && text.split('\n').every(line => !line.trim() || line.startsWith('#'));
-    const publicConfig = path === 'frontend/.env' && text.split('\n').every(line =>
-        !line.trim() || line.startsWith('#') || /^(VITE_BACKEND_URL|WDS_SOCKET_PORT|REACT_APP_ENABLE_VISUAL_EDITS|ENABLE_HEALTH_CHECK)=/.test(line));
-    if ((env && !legacyStub && !publicConfig) || replica || pattern.test(text)) {
+    if (env || replica || pattern.test(text)) {
         console.error('Remove credentials, private configuration or database contents from', JSON.stringify(path));
         process.exitCode = 1;
     }

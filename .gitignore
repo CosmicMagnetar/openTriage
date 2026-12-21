@@ -32,8 +32,14 @@ dist
 
 # Environment files (comprehensive coverage)
 .env
-frontend/.env
-backend/.env
+.env.*
+!.env.example
+!.env.sample
+*.db
+*.db-*
+*.sqlite*
+*-wal
+*-shm
 
 *token.json*
 *credentials.json*
@@ -94,9 +100,7 @@ agenthub/agents/youtube/db
 .cache/
 
 # Mobile development
-android-sdk/ frontend/node_modules/.cache/default-development/0.pack
-frontend/node_modules/.cache/default-development/0.pack
-frontend/node_modules/.cache/default-development/1.pack
+android-sdk/
 
 !LEGACY-README.md
 !PRODUCTION.md
