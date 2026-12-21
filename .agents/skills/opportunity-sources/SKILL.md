@@ -45,3 +45,5 @@ Hacktoberfest has no public API; it stays a curated seed entry.
 - `linkAlive` treats 403 and 429 as alive (sites that block bots).
 - The local replica can be briefly busy; writes go through `retry()` for `SQLITE_BUSY`.
 - Dates are ISO days (`YYYY-MM-DD`) compared as strings; always pass `today` in, never call `new Date()` inside a rule.
+
+Devpost returns a partial search page. Keep replaceAll off and use the submission end date for expiry. Search alone returns unrelated events, so require an open-source title or theme. The date range may omit a repeated month or year.

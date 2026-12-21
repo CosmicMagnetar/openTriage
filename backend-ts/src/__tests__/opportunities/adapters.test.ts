@@ -65,3 +65,18 @@ describe('bounties', () => {
     });
 });
 
+
+import event from './devpost.json';
+import { devpostFromApi } from '@/lib/opportunities/adapters/devpost';
+
+describe('public open-source contests', () => {
+    const collect = (changes = {}) => devpostFromApi({ hackathons: [{ ...event, ...changes }] }, '2026-12-20');
+    it('keeps source deadlines and ignores zero prizes', () => {
+        expect(collect()[0]).toMatchObject({ reward: null, phases: [{ start: '2026-11-29', end: '2026-12-31' }] });
+        expect(collect({ submission_period_dates: 'Dec 18 - 24, 2026' })[0].phases[0].end).toBe('2026-12-24');
+        expect(collect({ submission_period_dates: 'Dec 18, 2026 - Jan 04, 2027', prize_amount: '$<span data-currency-value>10,000</span>' })[0].reward).toBe('$10,000');
+    });
+    it.each([{ invite_only: true }, { open_state: 'closed' }, { title: 'Unrelated' },
+        { url: 'https://x.devpost.com.example.org/' }, { submission_period_dates: 'Dec 10 - 19, 2026' },
+        { submission_period_dates: 'Feb 28 - 30, 2027' }])('excludes %j', changes => expect(collect(changes)).toEqual([]));
+});

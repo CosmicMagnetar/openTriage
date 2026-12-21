@@ -13,6 +13,8 @@
 | Find a first issue | **Find work** recommends projects and issues using GitHub activity and your goals. Search by language, label or repository. |
 | Avoid duplicating work | **Issue detail** shows claims, overlap and pickup advice. Check with the maintainer when ownership is unclear. |
 | Understand the code | **Repo lens** maps the project, setup instructions and likely starting points. |
+| Enter a contest | Under **Opportunities → Contests**, filter open-source Devpost listings by tags or prize, track deadlines and copy a team invite. Register and submit with the organizer. Record progress and team notes under My programs. |
+| Run a challenge | In the maintainer **Workshop**, draft a GitHub issue with a UTC deadline, eligibility rules and tests. Review and publish it on GitHub, then apply the `opentriage-challenge` label for discovery. |
 | Try a fix | **Workshop** drafts a small change from a snippet and a failing case. Run tests in a trusted local checkout. |
 | Unblock a contributor | **Command center**, **Triage** and **Pull requests** surface waiting reviews, stalled claims and priority reasons. |
 | Improve project health | **Community** and **Repo to-do** help maintainers spot newcomers and missing documentation. |

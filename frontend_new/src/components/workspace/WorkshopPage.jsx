@@ -1,3 +1,4 @@
+import ChallengeBuilder from './ChallengeBuilder';
 import { useLocation } from 'react-router-dom';
 import QuickFix from './QuickFix';
 import { useEffect, useRef, useState } from 'react';
@@ -22,6 +23,7 @@ export default function WorkshopPage() {
 }
 
 function Workshop({ username, initialTask }) {
+  const maintainer = useAuthStore(s => s.role === 'MAINTAINER');
   const key = 'ot.workshop.' + username;
   const [preferences, setPreferences] = useState(() => localStorage.getItem(key) || '');
   const [code, setCode] = useState('');
@@ -71,6 +73,7 @@ function Workshop({ username, initialTask }) {
   return (
     <Page title="Workshop" subtitle="Claude Code on your computer">
       <div className="px-6 pb-10 max-w-3xl fs-13 text-[var(--text-2)]">
+        {maintainer && <ChallengeBuilder />}
         {!session ? (
           <>
           <QuickFix initialTask={initialTask} onLocal={value => {

@@ -11,6 +11,7 @@ import { programs as seed, type Program } from "@/lib/programs";
 import { gsocFromApi } from "./adapters/gsoc";
 import { outreachyFromHtml } from "./adapters/outreachy";
 import { BOUNTY_LABELS, bountiesToPrograms, type BountyIssue } from "./adapters/bounties";
+import { DEVPOST_URL, devpostFromApi } from "./adapters/devpost";
 import { LFX_API, lfxFromApi, type LfxProgram } from "./adapters/lfx";
 import { isoDay } from "./dates";
 import { endsOn, isExpired, kindOf, rollForward, SEED_REPLACED_BY } from "./normalize";
@@ -23,7 +24,7 @@ import { runExclusive } from "@/lib/jobs";
 const UA = "OpenTriage/1.0 (+https://github.com/CosmicMagnetar/openTriage; daily opportunities sync)";
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Only open-source sources. Rows from anything else (e.g. removed sources) are deleted on the next run. */
-const ACTIVE_SOURCES = new Set(["seed", "gsoc", "outreachy", "bounties", "lfx"]);
+const ACTIVE_SOURCES = new Set(["seed", "gsoc", "outreachy", "bounties", "lfx", "devpost"]);
 
 async function get(url: string, opts: { json?: boolean; timeoutMs?: number; github?: boolean } = {}) {
     const headers: Record<string, string> = { "User-Agent": UA };
@@ -84,6 +85,7 @@ export async function collect(today = isoDay(new Date())): Promise<SourceResult[
     return Promise.all([
         run("gsoc", false, async () => { const p = gsocFromApi(await get("https://summerofcode.withgoogle.com/api/program/"), today); return p ? [p] : []; }),
         run("outreachy", false, async () => { const p = outreachyFromHtml(await get("https://www.outreachy.org/docs/applicant/", { json: false }) as string); return p ? [p] : []; }),
+        run("devpost", false, async () => devpostFromApi(await get(DEVPOST_URL), today)),
         run("lfx", true, async () => {
             // Sorted accepting-first: stop at the first page with no accepting project.
             const all: LfxProgram[] = [];
