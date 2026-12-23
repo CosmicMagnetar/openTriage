@@ -21,7 +21,7 @@ Use Node 22 and npm. Run commands from the repository root unless indicated othe
 | FRONTEND_URL | Backend | Exact web origin, e.g. http://localhost:5173. Used for OAuth redirects and CORS |
 | EXTRA_FRONTEND_ORIGINS | Backend | Optional comma-separated exact origins for known previews. No wildcard |
 | GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET | Backend | Dedicated OAuth app. Review requested scopes, including repo and read:org, before rollout |
-| JWT_SECRET, AI_KEY_SECRET | Backend | Independent high-entropy secrets kept stable across replicas. Generate each separately with a secret manager |
+| JWT_SECRET, AI_KEY_SECRET | Backend | Independent high-entropy secrets kept stable across replicas. AI_KEY_SECRET (or JWT_SECRET when it is unset) also encrypts stored GitHub tokens: changing it makes everyone sign in again, and releases from before token encryption cannot read them after a rollback. Generate each separately with a secret manager |
 | TURSO_DATABASE_URL, TURSO_AUTH_TOKEN | Backend | Use the existing libsql:// or https:// endpoint and a separate token. Never put credentials in the URL |
 | REPLICA_DB_PATH | Backend | Writable, instance-specific absolute path **outside the Git checkout**. Keep the same replica path and encryption key across upgrades. Local replicas are excluded from Git and Docker |
 | SYNC_INTERVAL | Backend | Replica synchronization interval in seconds, default 60 |
@@ -31,6 +31,14 @@ Use Node 22 and npm. Run commands from the repository root unless indicated othe
 Production requires the Turso endpoint and token for both reads and writes. Only the disposable CI fixture sets ALLOW_LOCAL_REPLICA=true with an explicit replica path and no credentials. Do not use that override for your deployment. Readiness checks the local users table, so verify remote sync separately during staging.
 
 For a production build run `npm run build` in each application. Serve `frontend_new/build` with an SPA fallback to index.html. Start the API using `NODE_ENV=production npm start` in backend-ts or build `docker build -t opentriage-api backend-ts`. Supply credentials at runtime, mount writable replica storage and forward WebSocket upgrades. The container listens on 7860 by default. Use HTTPS and a dedicated hostname for each service.
+
+### Release order
+
+1. Stage the API with `backend-ts/scripts/prepare-space.sh <new-folder>`, review it, then commit and push from that folder. Wait for `/api/health` to report healthy. Within an hour the first sync refreshes bounties and encrypts GitHub tokens saved by earlier releases.
+2. Merge to `main`. Vercel publishes the frontend from there.
+3. Run the [deployment checks](.github/workflows/smoke.yml), then sign in once.
+
+The API goes first because the new frontend calls routes the old API does not have.
 
 ## Costs and privacy
 
