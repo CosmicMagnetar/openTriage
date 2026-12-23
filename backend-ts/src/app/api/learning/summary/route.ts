@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     if (running.has(gh.user.id)) return fail("A summary is already being written.", 429);
     running.add(gh.user.id);
     try {
-        const { text, model } = await callModel(key, { system: SUMMARY_SYSTEM, prompt: summaryPrompt(pr), schema: SUMMARY_SCHEMA, maxTokens: 4000 });
+        const { text, model } = await callModel(key, { system: SUMMARY_SYSTEM, prompt: summaryPrompt(pr), schema: SUMMARY_SCHEMA });
         const summary = readSummary(text, pr);
         if (!summary) return fail("The model's answer could not be read. Try again.", 502);
         return NextResponse.json({ ...summary, model }, { headers: { "Cache-Control": "private, no-store" } });
