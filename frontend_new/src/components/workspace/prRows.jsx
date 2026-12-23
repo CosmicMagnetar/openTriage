@@ -15,7 +15,8 @@ export function prBucket(r) {
   return 'Stalled or other';
 }
 
-export function PRRow({ r, i, selected, onOpen, me }) {
+/** `note` adds to the detail line; `action` replaces the date on the right. */
+export function PRRow({ r, i, selected, onOpen, me, note, action }) {
   const a = r.actions[0];
   const meta = a ? ACTION[a.type] : null;
   const checks = r.checks ? CHECKS[r.checks] : null;
@@ -31,8 +32,9 @@ export function PRRow({ r, i, selected, onOpen, me }) {
         {checks && <Tag color={checks.color}>{checks.label}</Tag>}
         {review && <Tag color={review.color}>{review.label}</Tag>}
         {a && <span className="text-[var(--text-2)]">{meta?.label} · waiting on {waitingOnLabel(a.waitingOn, me)}</span>}
+        {note}
       </>}
-      right={<span className="fs-12 text-[var(--faint)]">{timeAgo(r.updatedAt)}</span>}
+      right={action || <span className="fs-12 text-[var(--faint)]">{timeAgo(r.updatedAt)}</span>}
     />
   );
 }

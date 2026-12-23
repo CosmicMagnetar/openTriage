@@ -1,6 +1,6 @@
 ---
 name: maintainer-hub
-description: Change the maintainer side, meaning Repo to-do items, Funding & programs eligibility, rising contributors, workload, away mode, built-in saved replies. Use when a to-do is wrong or missing, a funding rule changes, or a maintainer goal is added.
+description: Change the maintainer side, meaning Repo to-do items, Funding & programs eligibility, rising contributors, workload, away mode, built-in saved replies, PR rules and their GitHub workflow. Use when a to-do is wrong or missing, a funding or PR rule changes, or a maintainer goal is added.
 ---
 
 # Maintainer hub
@@ -25,6 +25,17 @@ description: Change the maintainer side, meaning Repo to-do items, Funding & pro
   - `prQuality(pr)` is the anti-slop signal: description, linked issue, testing note, AI disclosure, checks, first-timer context.
 - `maintainerToday()` adds `score/band/why/quality` to each action. Reactions and Projects board "Priority"/"Status" come from `fetchItemExtras()`, which retries without board fields when the sign-in lacks `read:project`.
 - "Since you were away" (`useSinceLastVisit` in `maintainerHub.jsx`) stores seen action ids per user in localStorage. First visit shows nothing new on purpose.
+
+## PR rules (what a maintainer asks of every pull request)
+- **Rules:** `lib/coordination/prRules.ts` (pure). `prEvidence()` reads facts, `missingRules()` applies the rules, `rulesReply()` writes the request. Patterns and wording live in `PATTERNS` and `TEXT`.
+- **Storage:** `goals.prRules` in `user_goals`, its own key so the maintainer goals editor never overwrites it.
+- **Queue:** `maintainerPRs()` caches `evidence` on each row; `GET /api/work/prs` applies the rules after the cache, so a rule change shows at once. UI: `prRules.jsx` on the Pull requests page.
+- **Workflow:** `lib/maintainer/prRulesWorkflow.ts` turns the rules into a GitHub Actions file. `GET /api/maintainer/pr-rules/workflow?repo=` returns it with its status. The maintainer pastes and commits it.
+- **The body check exists twice,** in TypeScript and inside the workflow script. Change both; `prRulesWorkflow.test.ts` runs the generated script on the same cases and fails if they differ. Add new edge cases to its `bodies` list.
+- **Never weaken the workflow:** `pull_request_target` has write access for fork PRs, so no checkout, install or shell step, no `${{ }}` in the script, one action pinned to a full SHA, `pull-requests: write` and `issues: read` only.
+- **Judge evidence, not authorship.** No rule or message may say or hint that code looks AI-written. When unsure a rule passes.
+- **We can't commit the workflow for them:** adding files under `.github/workflows` needs the `workflow` scope, which our sign-in doesn't ask for.
+- **Known limits:** the queue counts a newcomer's open PRs among the 30 loaded per repo, the workflow counts all. Linking an issue from GitHub's sidebar, or closing an older PR, triggers no run; the comment refreshes on the next edit. People whose org membership is private can look like outsiders to GitHub's `author_association`.
 
 ## Rules
 - **Every to-do item has exactly one action.** Either `create-doc` (existing PR-from-template flow) or a link. Never add an item the maintainer can't act on in one click.

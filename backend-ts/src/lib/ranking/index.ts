@@ -10,6 +10,7 @@
  */
 import type { OssProject } from "@/lib/projects/sources";
 import type { Program, ProgramView } from "@/lib/programs";
+import { DEFAULT_PR_RULES, sanitizePrRules, type PrRules } from "@/lib/coordination/prRules";
 
 // ---------------------------------------------------------------------------
 // Inputs
@@ -29,6 +30,8 @@ export interface Goals {
     languages: string[];
     /** Maintainer side: what you want for your repos, your time, and away mode. */
     maintainer: MaintainerGoals;
+    /** What the maintainer asks of pull requests. Its own key, so saving maintainer goals never overwrites it. */
+    prRules: PrRules;
 }
 
 export const MAINTAINER_GOALS = ["contributors", "less-load", "funding", "security", "foundation"] as const;
@@ -39,7 +42,7 @@ export interface MaintainerGoals {
 }
 export const DEFAULT_MAINTAINER: MaintainerGoals = { goals: [], hoursPerWeek: null, away: { on: false, until: null, message: "" } };
 
-export const DEFAULT_GOALS: Goals = { goals: [], foundations: [], hoursPerWeek: null, issueSize: null, languages: [], maintainer: DEFAULT_MAINTAINER };
+export const DEFAULT_GOALS: Goals = { goals: [], foundations: [], hoursPerWeek: null, issueSize: null, languages: [], maintainer: DEFAULT_MAINTAINER, prRules: DEFAULT_PR_RULES };
 
 function sanitizeMaintainer(input: unknown): MaintainerGoals {
     const m = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
@@ -94,6 +97,7 @@ export function sanitizeGoals(input: unknown): Goals {
         issueSize: (SIZES as readonly string[]).includes(s.issueSize as string) ? (s.issueSize as Goals["issueSize"]) : null,
         languages: words(s.languages, null, 6),
         maintainer: sanitizeMaintainer(s.maintainer),
+        prRules: sanitizePrRules(s.prRules),
     };
 }
 
