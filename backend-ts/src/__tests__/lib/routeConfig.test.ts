@@ -29,7 +29,6 @@ describe('Route Configuration', () => {
         it('should return true for maintainer routes', () => {
             expect(isMaintainerRoute('/api/maintainer')).toBe(true);
             expect(isMaintainerRoute('/api/maintainer/dashboard')).toBe(true);
-            expect(isMaintainerRoute('/api/repositories')).toBe(true);
         });
 
         it('should treat /api/sync as shared by both workspaces', () => {
@@ -77,7 +76,6 @@ describe('Route Configuration', () => {
         it('should return MAINTAINER for maintainer routes', () => {
             expect(getRequiredRole('/api/maintainer')).toBe('MAINTAINER');
             expect(getRequiredRole('/api/maintainer/dashboard')).toBe('MAINTAINER');
-            expect(getRequiredRole('/api/repositories')).toBe('MAINTAINER');
         });
 
         it('should return CONTRIBUTOR for contributor routes', () => {

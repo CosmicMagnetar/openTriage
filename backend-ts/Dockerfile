@@ -38,9 +38,6 @@ ENV HOSTNAME="0.0.0.0"
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
-# Copy public assets
-COPY --from=builder /app/public ./public
-
 # Set up standalone output directory with proper permissions
 RUN mkdir .next
 RUN chown nextjs:nodejs .next
@@ -49,7 +46,7 @@ RUN chown nextjs:nodejs .next
 COPY --from=builder --chown=nextjs:nodejs /app/.next ./.next
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules ./node_modules
 COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
-COPY --from=builder --chown=nextjs:nodejs /app/server.js /app/session-room.js ./
+COPY --from=builder --chown=nextjs:nodejs /app/server.js ./
 
 # Ensure the app directory is writable by user 1000 (Hugging Face requirement)
 RUN chown -R nextjs:nodejs /app

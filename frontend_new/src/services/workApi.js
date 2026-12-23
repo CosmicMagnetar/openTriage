@@ -41,8 +41,7 @@ export const workApi = {
   nextActions: (workspace, o) => get("/next-actions", { workspace, ...fresh(o) }),
   findWork: (filters, o) => get("/work/find", { ...filters, ...fresh(o) }),
   issue: (owner, repo, number, o) => get(`/work/issue/${ref(owner, repo, number)}`, fresh(o)),
-  contextPack: (owner, repo, number, ai = false) =>
-    get(`/work/issue/${ref(owner, repo, number)}/context`, ai ? { ai: 1 } : undefined),
+  contextPack: (owner, repo, number) => get(`/work/issue/${ref(owner, repo, number)}/context`),
   pr: (owner, repo, number, o) => get(`/work/pr/${ref(owner, repo, number)}`, fresh(o)),
   prs: (scope, o) => get("/work/prs", { scope, ...fresh(o) }),
   inbox: (o) => get("/work/inbox", fresh(o)),

@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { repositories } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
-import { createGitHubClient } from "@/lib/github-client";
+import { createGitHubClient } from "@/lib/github/octokit";
 
 const NAME = /^[A-Za-z0-9_.-]{1,100}$/;
 

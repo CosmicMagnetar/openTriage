@@ -5,7 +5,7 @@
 import type { Octokit } from "@octokit/rest";
 import type { StoredKey } from "@/lib/ai/byok";
 import { AiError, callModel } from "@/lib/ai/callModel";
-import { firstJson } from "@/lib/ai/repoAnalysis";
+import { firstJson } from "@/lib/ai/text";
 import { generatedPatterns, globToRegExp } from "@/lib/context";
 import { buildRepoContext } from "@/lib/context/fetch";
 import { extractCodeRefs, keywords } from "@/lib/coordination/similarity";

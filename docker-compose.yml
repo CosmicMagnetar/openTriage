@@ -1,42 +1,4 @@
 services:
-  redis:
-    profiles: [auxiliary]
-    image: redis:7-alpine
-    container_name: opentriage-redis
-    restart: unless-stopped
-    volumes:
-      - redis-data:/data
-    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
-
-  ai-engine:
-    profiles: [auxiliary]
-    build:
-      context: ./ai-engine
-      dockerfile: Dockerfile
-    container_name: opentriage-ai-engine
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:7860:7860"
-    environment:
-      - REDIS_URL=redis://redis:6379
-      - PORT=7860
-      - ENVIRONMENT=production
-    env_file:
-      - ./ai-engine/.env
-    depends_on:
-      redis:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:7860/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-
   backend-ts:
     build:
       context: ./backend-ts
@@ -47,12 +9,5 @@ services:
       - "127.0.0.1:3001:3001"
     environment:
       - PORT=3001
-      - AI_ENGINE_URL=http://ai-engine:7860
-      - REDIS_URL=redis://redis:6379
     env_file:
       - ./backend-ts/.env.local
-
-
-volumes:
-  redis-data:
-    driver: local

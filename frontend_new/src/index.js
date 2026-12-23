@@ -8,7 +8,7 @@ import { setupAxiosInterceptors } from "@/lib/axiosSetup";
 // Set up global axios interceptors for Authorization headers
 setupAxiosInterceptors();
 
-// Live updates use Socket.io (lib/live.js); no Ably client is started.
+// Live updates use Socket.io (lib/live.js).
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
   <React.StrictMode>

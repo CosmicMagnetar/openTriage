@@ -9,7 +9,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { fetchJourney } from "@/lib/journey";
 import { MINUTE, cached } from "@/lib/github/services";
-import { createGitHubClient } from "@/lib/github-client";
+import { createGitHubClient } from "@/lib/github/octokit";
 import { getSettingsByLogin, publicView } from "@/lib/profile";
 
 const notFound = () => NextResponse.json({ error: "This profile is private or doesn't exist." }, { status: 404 });

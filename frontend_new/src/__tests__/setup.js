@@ -7,7 +7,6 @@ import '@testing-library/jest-dom';
 
 // Mock environment variables
 process.env.VITE_BACKEND_URL = 'http://localhost:3000';
-process.env.VITE_AI_ENGINE_URL = 'http://localhost:7860';
 
 // Mock localStorage
 const localStorageMock = {

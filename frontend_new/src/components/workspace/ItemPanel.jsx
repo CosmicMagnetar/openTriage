@@ -10,7 +10,7 @@ import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useNavigate } from 'react-router-dom';
 import {
-  BookOpen, Check, CircleDot, FileCode2, GitPullRequest, Maximize2, MessageSquare, Sparkles, Tag as TagIcon, X,
+  BookOpen, Check, CircleDot, FileCode2, GitPullRequest, Maximize2, MessageSquare, Tag as TagIcon, X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import useAuthStore from '../../stores/authStore';
@@ -448,7 +448,6 @@ export function IssueDetail({ owner, repo, number, onClose, standalone = false }
   const isMaintainer = role === 'MAINTAINER';
   const view = useQuery(keys.issue(owner, repo, number), (o) => workApi.issue(owner, repo, number, o), { staleMs: 120_000 });
   const pack = useQuery(keys.context(owner, repo, number), () => workApi.contextPack(owner, repo, number), { staleMs: 600_000 });
-  const [guide, setGuide] = useState({ loading: false, text: null });
   const v = view.data;
   const p = pack.data;
 
@@ -465,17 +464,6 @@ export function IssueDetail({ owner, repo, number, onClose, standalone = false }
       "Let me know if someone is already working on it.",
     ].filter(Boolean).join('\n\n');
   }, [v, p]);
-
-  const askGuide = async () => {
-    setGuide({ loading: true, text: null });
-    try {
-      const d = await workApi.contextPack(owner, repo, number, true);
-      setGuide({ loading: false, text: d.ai?.guide || 'The AI provider is unavailable right now. Everything else here works without it.' });
-    } catch (e) {
-      setGuide({ loading: false, text: null });
-      toast.error(e.message);
-    }
-  };
 
   const avail = v ? AVAILABILITY[v.availability.status] ?? { label: v.availability.status, color: 'gray' } : null;
   const verdict = v ? VERDICT[v.pickup.verdict] : null;
@@ -566,21 +554,10 @@ export function IssueDetail({ owner, repo, number, onClose, standalone = false }
         {pack.isLoading && v && <div className="py-3"><SkeletonRows n={3} /></div>}
         {p && (
           <>
-            <Block title="Where to start" right={p.ai?.available && (
-              <button onClick={askGuide} disabled={guide.loading}
-                className="inline-flex items-center gap-1 fs-11-5 text-[var(--purple)] hover:underline disabled:opacity-50">
-                <Sparkles className="w-3 h-3" /> {guide.loading ? 'Thinking…' : 'AI plan'}
-              </button>
-            )}>
+            <Block title="Where to start">
               <ol className="list-decimal pl-4 space-y-0.5 fs-12-5 text-[var(--text-2)]">
                 {p.checklist.map((c) => <li key={c}>{c}</li>)}
               </ol>
-              {guide.text && (
-                <div className="mt-2.5 pl-3 border-l-2 border-[var(--purple)]">
-                  <p className="fs-11 text-[var(--faint)] mb-1">AI suggestion from the facts on this page. Verify before relying on it.</p>
-                  <p className="fs-12-5 text-[var(--text-2)] whitespace-pre-wrap">{guide.text}</p>
-                </div>
-              )}
             </Block>
 
             {p.likelyFiles.length > 0 && (

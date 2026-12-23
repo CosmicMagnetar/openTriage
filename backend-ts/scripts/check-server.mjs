@@ -16,7 +16,7 @@ const port = '31978';
 const child = spawn(process.execPath, ['server.js'], {
     env: {
         PATH: process.env.PATH, HOSTNAME: '127.0.0.1', PORT: port, NODE_ENV: 'production',
-        ALLOW_LOCAL_REPLICA: 'true', REPLICA_DB_PATH: replica, ALLOW_SPONSORED_AI: 'false', NEXT_TELEMETRY_DISABLED: '1',
+        ALLOW_LOCAL_REPLICA: 'true', REPLICA_DB_PATH: replica, NEXT_TELEMETRY_DISABLED: '1',
         TURSO_DATABASE_URL: '', TURSO_AUTH_TOKEN: '', JWT_SECRET: '',
     },
     stdio: ['ignore', 'pipe', 'inherit'],

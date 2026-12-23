@@ -6,7 +6,7 @@
 
 import { db } from "@/db";
 import { templates } from "@/db/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import { v4 as uuidv4 } from "uuid";
 
 // =============================================================================
@@ -49,25 +49,6 @@ export async function createTemplate(data: {
     return { id, ...data, createdAt: now };
 }
 
-export async function updateTemplate(id: string, data: Partial<{
-    name: string;
-    body: string;
-    triggerClassification: string;
-}>) {
-    await db.update(templates).set(data).where(eq(templates.id, id));
-}
-
 export async function deleteTemplate(id: string) {
     await db.delete(templates).where(eq(templates.id, id));
-}
-
-export async function getTemplateByClassification(ownerId: string, classification: string) {
-    const result = await db.select()
-        .from(templates)
-        .where(and(
-            eq(templates.ownerId, ownerId),
-            eq(templates.triggerClassification, classification)
-        ))
-        .limit(1);
-    return result[0] || null;
 }

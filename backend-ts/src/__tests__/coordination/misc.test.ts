@@ -1,6 +1,6 @@
 import { findSimilar, extractCodeRefs, keywords } from "@/lib/coordination/similarity";
 import { computeResponsiveness, responseThresholdDays } from "@/lib/coordination/responsiveness";
-import { heuristicTriage, parseAiTriage, extractJsonObject } from "@/lib/coordination/triage";
+import { heuristicTriage } from "@/lib/coordination/triage";
 import {
     activeAreas, detectStack, extractSetupCommands, newcomerLabels, ownersFor, packageScripts, parseCodeowners, summarizeTree,
 } from "@/lib/coordination/repoLens";
@@ -81,14 +81,6 @@ describe("triage", () => {
 
     it("flags empty descriptions as needs info", () => {
         expect(heuristicTriage({ title: "broken", body: "" }).classification).toBe("NEEDS_INFO");
-    });
-
-    it("parses fenced AI JSON and rejects junk", () => {
-        const fenced = "Sure!\n```json\n{\"classification\":\"bug\",\"summary\":\"s\",\"confidence\":0.9}\n```";
-        expect(parseAiTriage(fenced, "t")?.classification).toBe("BUG");
-        expect(parseAiTriage("I think it's a bug", "t")).toBeNull();
-        expect(parseAiTriage('{"classification":"MAYBE"}', "t")).toBeNull();
-        expect(extractJsonObject("{bad json}")).toBeNull();
     });
 });
 

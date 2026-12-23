@@ -19,7 +19,6 @@ async function start() {
   const { default: next } = await import("next");
   const { Server: SocketIO } = await import("socket.io");
   const { default: jwt } = await import("jsonwebtoken");
-  const { bindSessionRooms } = await import("./session-room.js");
   const crypto = await import("node:crypto");
 
   const app = next({ dev, hostname, port });
@@ -75,7 +74,6 @@ async function start() {
     }
     checkExpiry();
     socket.once("disconnect", () => clearTimeout(timer));
-    bindSessionRooms(socket, userId);
 
     let watched = new Set();
     socket.on("watch_repos", (repos) => {
