@@ -24,6 +24,7 @@ export function getIO(): Socket | null {
 
         socketInstance = io(url, {
             path: '/socket.io',
+            auth: (done) => done({ token: localStorage.getItem('token') }),
             reconnection: true,
             reconnectionDelay: 1000,
             reconnectionAttempts: 10,

@@ -92,7 +92,8 @@ export class MCPServer {
     constructor(
         githubAccessToken: string,
         config?: Partial<MCPServerConfig>,
-        sessionId?: string
+        sessionId?: string,
+        private readonly userId?: string,
     ) {
         this.octokit = new Octokit({ auth: githubAccessToken });
         this.config = {
@@ -279,8 +280,8 @@ export class MCPServer {
     }) {
         if (!this.config.enableStreaming) return;
 
-        if (this.sessionId) {
-            emitStageUpdate(this.sessionId, payload);
+        if (this.sessionId && this.userId) {
+            emitStageUpdate(this.userId, this.sessionId, payload);
         } else {
             // Broadcast if no session
             const io = getIO();

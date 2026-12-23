@@ -1,3 +1,4 @@
+import { sponsoredKey } from "@/lib/ai/billing";
 /**
  * OpenTriageAgent
  *
@@ -29,6 +30,7 @@
 import { MCPServer } from "./server";
 import { QualityAssessmentService } from "../ai/quality-assessment";
 import { EfficientRetrievalChain } from "../ai/efficient-retrieval-chain";
+import { sessionRoom } from "../../../session-room";
 import { getIO, emitStageUpdate } from "@/lib/socket";
 import type {
     AgentGoal,
@@ -55,7 +57,7 @@ const MAX_TOOL_CALLS = 15;
 const HITL_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
 
 // ── Global HITL Registry ─────────────────────────────────────────────
-// Keyed by sessionId. When the agent calls `request_guidance`, it stores
+// Keyed by account and session. When the agent calls `request_guidance`, it stores
 // a Promise resolver here. Socket.IO's `human_reply` event resolves it.
 
 interface PendingGuidance {
@@ -70,24 +72,6 @@ const pendingGuidanceMap = new Map<string, PendingGuidance>();
 // Expose on globalThis for cross-module access from server.js
 (globalThis as Record<string, unknown>).__pendingGuidance = pendingGuidanceMap;
 
-/**
- * Resolve a pending guidance request. Called from server.js when
- * a `human_reply` Socket.IO event arrives.
- */
-export function resolveGuidance(sessionId: string, reply: string): boolean {
-    const pending = pendingGuidanceMap.get(sessionId);
-    if (!pending) return false;
-
-    pending.resolve({
-        sessionId,
-        thoughtId: pending.request.thoughtId,
-        reply,
-        timestamp: new Date().toISOString(),
-    });
-    pendingGuidanceMap.delete(sessionId);
-    return true;
-}
-
 // ── Agent ────────────────────────────────────────────────────────────
 
 export class OpenTriageAgent {
@@ -96,20 +80,25 @@ export class OpenTriageAgent {
     private quality: QualityAssessmentService;
     private apiKey: string;
     private sessionId: string;
+    private readonly room: string;
     private thoughts: AgentThought[] = [];
     private thoughtCounter = 0;
 
     constructor(
         githubAccessToken: string,
         sessionId: string,
+        private readonly userId: string,
         apiKey?: string
     ) {
-        this.apiKey = apiKey || process.env.OPENROUTER_API_KEY || "";
+        this.apiKey = apiKey || sponsoredKey() || "";
         this.sessionId = sessionId;
+        const room = sessionRoom(userId, sessionId);
+        if (!room) throw new Error("Invalid session");
+        this.room = room;
         this.mcpServer = new MCPServer(githubAccessToken, {
             maxToolCalls: MAX_TOOL_CALLS,
             enableStreaming: true,
-        }, sessionId);
+        }, sessionId, userId);
         this.chain = new EfficientRetrievalChain(this.apiKey);
         this.quality = new QualityAssessmentService(this.chain);
     }
@@ -544,7 +533,7 @@ ${goal.type === "issue_triage" ? "Classify the issue and suggest appropriate lab
         const io = getIO();
         if (!io) return;
 
-        io.to(`rag:${this.sessionId}`).emit("agent_thought", {
+        io.to(this.room).emit("agent_thought", {
             sessionId: this.sessionId,
             ...thought,
             requiresAction: thought.requiresAction ?? false,
@@ -559,7 +548,7 @@ ${goal.type === "issue_triage" ? "Classify the issue and suggest appropriate lab
      *
      * The agent stores a Promise resolver in the global registry.
      * When `server.js` receives a `human_reply` event for this session,
-     * it calls `resolveGuidance()` which resolves the Promise.
+     * it resolves the Promise in the authenticated account room.
      *
      * If no reply arrives within HITL_TIMEOUT_MS, a default "proceed
      * as you see fit" reply is used so the agent is never permanently stuck.
@@ -579,11 +568,11 @@ ${goal.type === "issue_triage" ? "Classify the issue and suggest appropriate lab
             };
 
             // Store in global registry
-            pendingGuidanceMap.set(this.sessionId, {
+            pendingGuidanceMap.set(this.room, {
                 resolve: (response: HITLResponse) => {
                     clearTimeout(timer);
                     // Cleanup to prevent memory leak
-                    pendingGuidanceMap.delete(this.sessionId);
+                    pendingGuidanceMap.delete(this.room);
                     resolve(response.reply);
                 },
                 request,
@@ -592,8 +581,8 @@ ${goal.type === "issue_triage" ? "Classify the issue and suggest appropriate lab
 
             // Timeout — auto-resolve so the agent isn't stuck forever
             const timer = setTimeout(() => {
-                if (pendingGuidanceMap.has(this.sessionId)) {
-                    pendingGuidanceMap.delete(this.sessionId);
+                if (pendingGuidanceMap.has(this.room)) {
+                    pendingGuidanceMap.delete(this.room);
                     console.log(
                         `[Agent] HITL timeout for session ${this.sessionId}. Proceeding autonomously.`
                     );
@@ -607,7 +596,7 @@ ${goal.type === "issue_triage" ? "Classify the issue and suggest appropriate lab
     }
 
     private emitCompletion(answer: string) {
-        emitStageUpdate(this.sessionId, {
+        emitStageUpdate(this.userId, this.sessionId, {
             stage: 3,
             label: "Agent analysis complete",
             meta: {

@@ -22,7 +22,7 @@ export async function GET(
     }
 
     try {
-        const pack = await cached(`ctx:${owner}/${repo}#${n}`.toLowerCase(), 10 * 60_000,
+        const pack = await cached(`ctx:${owner}/${repo}#${n}:${gh.user.id}`.toLowerCase(), 10 * 60_000,
             () => buildContextPack(gh.octokit, owner, repo, n), wantsFresh(request));
         if (!pack) return NextResponse.json({ error: "Issue not found" }, { status: 404 });
 

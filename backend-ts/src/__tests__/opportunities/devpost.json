@@ -1,0 +1,27 @@
+{
+  "id": 32267,
+  "title": "Global Open source competition (Elite Coders Winter of Code)",
+  "displayed_location": {
+    "location": "Online"
+  },
+  "open_state": "open",
+  "url": "https://ecwoc.devpost.com/",
+  "submission_period_dates": "Nov 29 - Dec 31, 2026",
+  "themes": [
+    {
+      "id": 23,
+      "name": "Beginner Friendly"
+    },
+    {
+      "id": 17,
+      "name": "Low/No Code"
+    },
+    {
+      "id": 22,
+      "name": "Open Ended"
+    }
+  ],
+  "prize_amount": "$<span data-currency-value>0</span>",
+  "organization_name": "elite coders",
+  "invite_only": false
+}

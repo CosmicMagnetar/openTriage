@@ -89,18 +89,26 @@ export function GoalsEditor({ initial, onDone }) {
   );
 }
 
-/** One line saying what ranking is tuned for, with Edit. Becomes the setup card when nothing is set. */
+/** One line saying what ranking is tuned for, with Edit. The questions stay closed until asked for, so issues come first. */
 export function GoalsStrip() {
   const q = useGoals();
   const [editing, setEditing] = useState(false);
   if (!q.data) return null;
   const { goals, set } = q.data;
-  if (editing || !set) {
+  if (editing) {
     return (
-      <Card title={set ? 'What you are looking for' : 'What are you looking for? (30 seconds)'}
+      <Card title="What you are looking for"
         right={!set && <span className="fs-12 text-[var(--muted)]">Optional. Ranking uses your GitHub activity either way.</span>}>
-        <GoalsEditor initial={goals} onDone={set ? () => setEditing(false) : undefined} />
+        <GoalsEditor initial={goals} onDone={() => setEditing(false)} />
       </Card>
+    );
+  }
+  if (!set) {
+    return (
+      <p className="fs-13 text-[var(--muted)]">
+        Ranked from your GitHub activity.{' '}
+        <button onClick={() => setEditing(true)} className="text-[var(--link)] hover:underline">Tune it to your goals</button>
+      </p>
     );
   }
   const bits = [

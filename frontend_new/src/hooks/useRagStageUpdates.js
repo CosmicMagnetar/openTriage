@@ -37,6 +37,7 @@ export default function useRagStageUpdates(sessionId) {
     // Create one Socket.io connection (shared across re-renders via ref)
     const socket = io(BACKEND_URL, {
       path: "/socket.io",
+      auth: (done) => done({ token: localStorage.getItem("token") }),
       transports: ["websocket", "polling"],
       withCredentials: true,
       reconnectionAttempts: 5,

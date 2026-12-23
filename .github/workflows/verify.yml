@@ -1,0 +1,61 @@
+name: Verify OpenTriage
+on:
+  pull_request:
+  push:
+    branches: [main, feat/workspace-ui]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    name: Test and build ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [backend-ts, frontend_new]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      ALLOW_SPONSORED_AI: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+      - name: Check tracked configuration and replicas
+        if: matrix.app == 'backend-ts'
+        run: node scripts/check-repository.mjs
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check locked dependencies for known advisories
+        run: npm audit --audit-level=moderate
+      - name: Backend rules, provider isolation and types
+        if: matrix.app == 'backend-ts'
+        run: |
+          npm test -- --runInBand
+          npx --no-install tsc --noEmit --incremental false
+      - name: Workspace and local helper
+        if: matrix.app == 'frontend_new'
+        run: |
+          npx --no-install vitest run
+          node --test scripts/check-workshop.mjs
+      - run: npm run build
+      - name: Check production server with a disposable replica
+        if: matrix.app == 'backend-ts'
+        run: node scripts/check-server.mjs
+      - name: Build and boot isolated API container
+        if: matrix.app == 'backend-ts'
+        run: |
+          test ! -s replica.db
+          docker build -t opentriage-api:verify .
+          docker run --rm --network none -v "$PWD/scripts/check-server.mjs:/app/check-server.mjs:ro" opentriage-api:verify node check-server.mjs

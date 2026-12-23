@@ -1,14 +1,15 @@
+import { sponsoredKey } from "@/lib/ai/billing";
 /**
  * Optional LLM access. Every caller must work when this returns null:
  * AI adds explanation, it never gates core functionality.
  *
- * Env: OPENROUTER_API_KEY (required to enable), OPENROUTER_MODEL (optional).
+ * Env: ALLOW_SPONSORED_AI=true and OPENROUTER_API_KEY (required to enable), OPENROUTER_MODEL (optional).
  */
 
 const DEFAULT_MODEL = "meta-llama/llama-3.3-70b-instruct";
 
 export function aiEnabled(): boolean {
-    return Boolean(process.env.OPENROUTER_API_KEY);
+    return Boolean(sponsoredKey());
 }
 
 export interface CompleteOptions {
@@ -20,7 +21,7 @@ export interface CompleteOptions {
 
 /** Returns the model's text, or null if AI is disabled or the call failed. */
 export async function complete(prompt: string, opts: CompleteOptions = {}): Promise<string | null> {
-    const key = process.env.OPENROUTER_API_KEY;
+    const key = sponsoredKey();
     if (!key) return null;
     try {
         const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {

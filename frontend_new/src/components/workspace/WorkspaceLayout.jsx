@@ -37,6 +37,7 @@ const loaders = {
   inbox: () => import('./InboxPage'),
   prs: () => import('./PullRequestsPage'),
   mine: () => import('./MyWorkPage'),
+  workshop: () => import("./WorkshopPage"),
   lens: () => import('./RepoLensPage'),
   issue: () => import('./IssueFullPage'),
   settings: () => import('./SettingsPage'),
@@ -53,6 +54,7 @@ const FindWorkPage = lazyRetry(loaders.find);
 const InboxPage = lazyRetry(loaders.inbox);
 const PullRequestsPage = lazyRetry(loaders.prs);
 const MyWorkPage = lazyRetry(loaders.mine);
+const WorkshopPage = lazyRetry(loaders.workshop);
 const RepoLensPage = lazyRetry(loaders.lens);
 const IssueFullPage = lazyRetry(loaders.issue);
 const SettingsPage = lazyRetry(loaders.settings);
@@ -161,6 +163,7 @@ export default function WorkspaceLayout() {
               <Route path="mine" element={<MyWorkPage />} />
               <Route path="inbox" element={ws === 'maintainer' ? <InboxPage /> : <Navigate to="/dashboard" replace />} />
               <Route path="prs" element={<PullRequestsPage />} />
+              <Route path="workshop" element={<WorkshopPage />} />
               <Route path="lens" element={<RepoLensPage />} />
               <Route path="lens/:owner/:repo" element={<RepoLensPage />} />
               <Route path="work/:owner/:repo/:number" element={<IssueFullPage />} />

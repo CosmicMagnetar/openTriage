@@ -39,9 +39,11 @@ Hacktoberfest has no public API; it stays a curated seed entry.
 ## Traps
 - **GitHub search uses a server token** (`serverToken()`, least-used of `GITHUB_TOKENS` + `GITHUB_TOKEN`). With none configured, search is heavily rate-limited and bounties come back empty. Check this first when bounties look missing.
 - **One run across all instances.** `syncIfDue` runs `syncNow` inside `runExclusive("opportunities-sync", 30 min)`. A second instance gets `{ skipped: "running on another instance" }`. If a run crashes, the lease frees itself after 30 minutes.
-- **Bounty filter:** bounty repos are kept only if public, not archived, with a real licence, and with at least `minStars` (20) stars. Only the first 60 repos found are checked. Issues found by two label searches are deduped by URL, so test fixtures need unique `html_url`s.
+- **Bounty filter:** bounty repos are kept only if public, not archived, with a real licence, and with at least `minStars` (20) stars. Only the first 60 repos found are checked. `bountyRepoProblem()` then drops repos newer than 90 days, with no merge in 90 days, or where under 5% of the last 50 closed pull requests were merged. Judge by merged pull requests, never stars or pushes: UnsafeLabs/Bounty-Hunters had 59 stars and a recent push, with 4,641 pull requests closed and none merged. Rows without `lastMergedAt` stay hidden until the next sync. Never write that a bounty is paid: we can't check. Issues found by two label searches are deduped by URL, so test fixtures need unique `html_url`s.
 - **Browser cache:** the programs list is cached in the browser for 30 min (`usePrograms`). After changing what the sync stores, clear `localStorage` keys containing `programs` to see it immediately.
 - **Projects deletes are per source:** stale `oss_projects` rows are removed only for sources that answered this run, so one source failing never wipes its rows.
 - `linkAlive` treats 403 and 429 as alive (sites that block bots).
 - The local replica can be briefly busy; writes go through `retry()` for `SQLITE_BUSY`.
 - Dates are ISO days (`YYYY-MM-DD`) compared as strings; always pass `today` in, never call `new Date()` inside a rule.
+
+Devpost returns a partial search page. Keep replaceAll off and use the submission end date for expiry. Search alone returns unrelated events, so require an open-source title or theme. The date range may omit a repeated month or year.

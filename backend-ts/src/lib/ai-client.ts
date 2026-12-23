@@ -1,3 +1,4 @@
+import { sponsoredAI } from "@/lib/ai/billing";
 /**
  * AI Engine Client
  * 
@@ -22,6 +23,7 @@ export async function callAIEngine<T = unknown>(
     body: object,
     options?: { timeout?: number; token?: string }
 ): Promise<AIResponse<T>> {
+    if (!sponsoredAI()) return { success: false, error: "Hosted AI is disabled." };
     const url = `${AI_ENGINE_URL}${endpoint}`;
     const timeout = options?.timeout || 30000;
 

@@ -97,9 +97,13 @@ export async function POST(request: NextRequest) {
 
         // ── Run the agent ──
         const agentSessionId = sessionId ?? uuidv4();
+        if (typeof agentSessionId !== "string" || !agentSessionId.trim() || agentSessionId.length > 160) {
+            return NextResponse.json({ error: "Invalid session" }, { status: 400 });
+        }
         const agent = new OpenTriageAgent(
             user.githubAccessToken,
-            agentSessionId
+            agentSessionId,
+            user.id
         );
 
         const result = await agent.run(goal);

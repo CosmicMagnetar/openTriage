@@ -43,6 +43,7 @@ describe('LFX mentorship', () => {
 });
 
 describe('bounties', () => {
+    const repo = (stars: number) => ({ stars, createdAt: '2024-01-01T00:00:00Z', closedPRs: [{ merged_at: '2026-12-20T00:00:00Z' }] });
     const issue = (over: Partial<BountyIssue>): BountyIssue => ({
         html_url: 'https://github.com/acme/app/issues/1', title: 'Fix it', repository_url: 'https://api.github.com/repos/acme/app',
         labels: [{ name: '💎 Bounty' }], created_at: '2026-11-01T00:00:00Z', ...over,
@@ -60,14 +61,14 @@ describe('bounties', () => {
             issue({ html_url: 'u2', title: 'New', created_at: '2026-11-20T00:00:00Z', labels: [{ name: '$300' }] }),
             issue({ html_url: 'u2', title: 'New', created_at: '2026-11-20T00:00:00Z', labels: [{ name: '$300' }] }),
         ];
-        const [p] = bountiesToPrograms(items, new Map([['acme/app', 50]]));
-        expect(p.summary).toContain('2 open paid issues');
+        const [p] = bountiesToPrograms(items, new Map([['acme/app', repo(50)]]), '2026-12-23');
+        expect(p.summary).toContain('2 open issues labelled as a bounty');
         expect(p.items?.map((i) => [i.title, i.amount])).toEqual([['New', '$300'], ['Old', '$100']]);
         expect(p.reward).toBe('$300, $100');
         expect(p.repo).toBe('acme/app');
     });
     it('skips repos under the star floor', () => {
-        expect(bountiesToPrograms([issue({})], new Map([['acme/app', 5]]))).toEqual([]);
+        expect(bountiesToPrograms([issue({})], new Map([['acme/app', repo(5)]]), '2026-12-23')).toEqual([]);
     });
 });
 

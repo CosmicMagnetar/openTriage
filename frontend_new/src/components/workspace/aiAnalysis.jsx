@@ -43,7 +43,7 @@ export function AiKeySettings() {
   return (
     <div>
       <p className="fs-12 text-[var(--muted)] mb-2">
-        Optional. Powers the plain-language repo explanation in Repo lens. Your key is encrypted on the server, used only for your requests,
+        Optional. Powers Quick Fix in Workshop and the explanation in Repo lens. Your key is encrypted on the server, used only for your requests,
         and never shown again. You pay your provider directly; OpenTriage adds no cost.
       </p>
       {s?.set && (

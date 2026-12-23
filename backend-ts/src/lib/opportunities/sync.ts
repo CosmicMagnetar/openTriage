@@ -10,7 +10,8 @@ import { opportunities, opportunitySyncRuns } from "@/db/schema";
 import { programs as seed, type Program } from "@/lib/programs";
 import { gsocFromApi } from "./adapters/gsoc";
 import { outreachyFromHtml } from "./adapters/outreachy";
-import { BOUNTY_LABELS, bountiesToPrograms, type BountyIssue } from "./adapters/bounties";
+import { BOUNTY_LABELS, bountiesToPrograms, type BountyIssue, type BountyRepo } from "./adapters/bounties";
+import { DEVPOST_URL, devpostFromApi } from "./adapters/devpost";
 import { LFX_API, lfxFromApi, type LfxProgram } from "./adapters/lfx";
 import { isoDay } from "./dates";
 import { endsOn, isExpired, kindOf, rollForward, SEED_REPLACED_BY } from "./normalize";
@@ -23,7 +24,7 @@ import { runExclusive } from "@/lib/jobs";
 const UA = "OpenTriage/1.0 (+https://github.com/CosmicMagnetar/openTriage; daily opportunities sync)";
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Only open-source sources. Rows from anything else (e.g. removed sources) are deleted on the next run. */
-const ACTIVE_SOURCES = new Set(["seed", "gsoc", "outreachy", "bounties", "lfx"]);
+const ACTIVE_SOURCES = new Set(["seed", "gsoc", "outreachy", "bounties", "lfx", "devpost"]);
 
 async function get(url: string, opts: { json?: boolean; timeoutMs?: number; github?: boolean } = {}) {
     const headers: Record<string, string> = { "User-Agent": UA };
@@ -84,6 +85,7 @@ export async function collect(today = isoDay(new Date())): Promise<SourceResult[
     return Promise.all([
         run("gsoc", false, async () => { const p = gsocFromApi(await get("https://summerofcode.withgoogle.com/api/program/"), today); return p ? [p] : []; }),
         run("outreachy", false, async () => { const p = outreachyFromHtml(await get("https://www.outreachy.org/docs/applicant/", { json: false }) as string); return p ? [p] : []; }),
+        run("devpost", false, async () => devpostFromApi(await get(DEVPOST_URL), today)),
         run("lfx", true, async () => {
             // Sorted accepting-first: stop at the first page with no accepting project.
             const all: LfxProgram[] = [];
@@ -102,13 +104,23 @@ export async function collect(today = isoDay(new Date())): Promise<SourceResult[
                 items.push(...(d.items ?? []));
             }
             const repos = [...new Set(items.map((i) => i.repository_url.replace("https://api.github.com/repos/", "")))].slice(0, 60);
-            const stars = new Map<string, number>();
+            const checked = new Map<string, BountyRepo>();
+            let limited: unknown = null;
             await pool(repos, 4, async (r) => {
-                try { const d = await get(`https://api.github.com/repos/${r}`, { github: true }); // Open source only: public, active, with a real license.
+                try {
+                    const d = await get(`https://api.github.com/repos/${r}`, { github: true });
+                    // Open source only: public, active, with a real license.
                     const lic = d.license?.spdx_id;
-                    if (!d.private && !d.archived && lic && lic !== "NOASSERTION") stars.set(r, d.stargazers_count); } catch { /* skip */ }
+                    if (d.private || d.archived || !lic || lic === "NOASSERTION" || d.stargazers_count < 20) return;
+                    const closedPRs = await get(`https://api.github.com/repos/${r}/pulls?state=closed&sort=updated&direction=desc&per_page=50`, { github: true });
+                    checked.set(r, { stars: d.stargazers_count, createdAt: d.created_at, closedPRs });
+                } catch (e) {
+                    // One unreadable repo is skipped; a rate limit would silently empty the list.
+                    if (/^(403|429) /.test(e instanceof Error ? e.message : "")) limited = e;
+                }
             });
-            return bountiesToPrograms(items, stars);
+            if (limited) throw limited; // keeps the previous rows
+            return bountiesToPrograms(items, checked, today);
         }),
     ]);
 }

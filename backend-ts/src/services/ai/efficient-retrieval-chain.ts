@@ -1,3 +1,4 @@
+import { sponsoredKey } from "@/lib/ai/billing";
 /**
  * EfficientRetrievalChain
  *
@@ -340,7 +341,7 @@ export class EfficientRetrievalChain {
     private embeddingCache = new Map<string, number[]>();
 
     constructor(apiKey?: string) {
-        this.apiKey = apiKey || process.env.OPENROUTER_API_KEY || "";
+        this.apiKey = apiKey || sponsoredKey() || "";
     }
 
     // ── Hybrid Search ────────────────────────────────────────────────

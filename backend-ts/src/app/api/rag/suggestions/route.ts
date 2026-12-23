@@ -1,3 +1,4 @@
+import { sponsoredAI } from "@/lib/ai/billing";
 /**
  * RAG Suggestions Route
  * 
@@ -16,6 +17,7 @@ export async function GET(request: NextRequest) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
+        if (!sponsoredAI()) return NextResponse.json({ suggestions: [] });
         const { searchParams } = new URL(request.url);
         const repoName = searchParams.get("repo_name");
 

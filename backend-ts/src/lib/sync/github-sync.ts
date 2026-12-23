@@ -1,3 +1,4 @@
+import { sponsoredAI } from "@/lib/ai/billing";
 /**
  * GitHub Sync Service
  * 
@@ -453,7 +454,7 @@ export async function syncSingleRepository(
     const result = await syncRepository(octokit, repoId, owner, repo, options);
     
     // ===== Auto-trigger RAG indexing after successful sync =====
-    if (result.success && (result.created > 0 || result.updated > 0)) {
+    if (sponsoredAI() && result.success && (result.created > 0 || result.updated > 0)) {
         try {
             const aiEngineUrl = process.env.AI_ENGINE_URL || "http://localhost:7860";
             const repoName = `${owner}/${repo}`;

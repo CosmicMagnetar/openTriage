@@ -25,6 +25,7 @@ const COPY = {
     quests: [
       [MessageSquare, 'Comment on an issue you could fix', 'Ask the maintainer if it is free before you start.', '/dashboard/find'],
       [GitPullRequest, 'Look at your open pull requests', 'See which ones are waiting on you.', '/dashboard/mine'],
+      [Trophy, 'Track a contest', 'Check the rules and add a deadline to your calendar.', '/dashboard/opportunities?view=contests'],
       [BookOpen, 'Read a repo before you contribute', 'Setup steps, who to ask, where newcomers start.', '/dashboard/lens'],
     ],
   },
@@ -41,6 +42,7 @@ const COPY = {
     quests: [
       [Inbox, 'Clear the oldest item in your queue', 'Start with whoever has waited longest.', '/dashboard'],
       [GitPullRequest, 'Review one pull request', 'Even a short "I will look this week" helps.', '/dashboard/prs'],
+      [Trophy, 'Draft a contributor challenge', 'Define the deadline and tests, then review on GitHub.', '/dashboard/workshop'],
       [BookOpen, 'Check how your repo looks to newcomers', 'What a first-time contributor sees.', '/dashboard/lens'],
     ],
   },

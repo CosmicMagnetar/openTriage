@@ -50,3 +50,6 @@ export async function saveGoals(userId: string, goals: Goals, feedback: Feedback
         ON CONFLICT(user_id) DO UPDATE SET goals = excluded.goals, feedback = excluded.feedback, updated_at = excluded.updated_at`);
     recent.set(userId, { goals, feedback, at: now });
 }
+
+/** Drop the in-memory copy after the account is deleted. */
+export function forgetGoals(userId: string): void { recent.delete(userId); }

@@ -11,6 +11,7 @@ const { parse } = require("url");
 const next = require("next");
 const { Server: SocketIO } = require("socket.io");
 const jwt = require("jsonwebtoken");
+const { bindSessionRooms } = require("./session-room");
 const crypto = require("crypto");
 
 const REPO_RE = /^[\w.-]+\/[\w.-]+$/;
@@ -33,10 +34,9 @@ app.prepare().then(() => {
     path: "/socket.io",
     cors: {
       origin: [
-        "http://localhost:5173",
-        "http://localhost:3000",
-        "https://open-triage.vercel.app",
-        "https://opentriage.onrender.com",
+        process.env.FRONTEND_URL || "https://open-triage.vercel.app",
+        ...(process.env.EXTRA_FRONTEND_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean),
+        ...(dev ? ["http://localhost:5173", "http://localhost:3000"] : []),
       ],
       methods: ["GET", "POST"],
       credentials: true,
@@ -48,21 +48,33 @@ app.prepare().then(() => {
   // Store globally so API routes can access it
   globalThis.__socketIO = io;
 
-  io.on("connection", (socket) => {
-    console.log(`[Socket.io] Client connected: ${socket.id}`);
-
-    // Live updates. Only signed-in clients may watch repos; events carry no
-    // content (repo, event name, number), clients refetch through the API.
-    const token = socket.handshake.auth && socket.handshake.auth.token;
-    let userId = null;
+  io.use((socket, next) => {
     try {
-      if (token && process.env.JWT_SECRET) {
-        userId = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] }).user_id || null;
+      const claims = jwt.verify(socket.handshake.auth?.token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+      if (typeof claims.user_id !== "string" || !claims.user_id || !Number.isSafeInteger(claims.exp)) {
+        return next(new Error("Sign in required"));
       }
+      socket.data.userId = claims.user_id;
+      socket.data.expiresAt = claims.exp * 1000;
+      return next();
     } catch {
-      userId = null;
+      return next(new Error("Sign in required"));
     }
-    socket.emit("live_status", { live: Boolean(userId) });
+  });
+
+  io.on("connection", (socket) => {
+    const userId = socket.data.userId;
+    socket.emit("live_status", { live: true });
+    // A 30-day token exceeds the maximum single setTimeout interval.
+    let timer;
+    function checkExpiry() {
+      const remaining = socket.data.expiresAt - Date.now();
+      if (remaining <= 0) return socket.disconnect(true);
+      timer = setTimeout(checkExpiry, Math.min(remaining, 86400000));
+    }
+    checkExpiry();
+    socket.once("disconnect", () => clearTimeout(timer));
+    bindSessionRooms(socket, userId);
 
     let watched = new Set();
     socket.on("watch_repos", (repos) => {
@@ -73,52 +85,6 @@ app.prepare().then(() => {
       for (const room of watched) if (!next.has(room)) socket.leave(room);
       for (const room of next) if (!watched.has(room)) socket.join(room);
       watched = next;
-    });
-
-    // Clients join a room scoped to their RAG session
-    socket.on("join_rag_session", (sessionId) => {
-      socket.join(`rag:${sessionId}`);
-      console.log(`[Socket.io] ${socket.id} joined rag:${sessionId}`);
-    });
-
-    socket.on("leave_rag_session", (sessionId) => {
-      socket.leave(`rag:${sessionId}`);
-    });
-
-    // Agent session — same room scheme so agent thoughts stream to the client
-    socket.on("join_agent_session", (sessionId) => {
-      socket.join(`rag:${sessionId}`);
-      console.log(`[Socket.io] ${socket.id} joined agent session ${sessionId}`);
-    });
-
-    socket.on("leave_agent_session", (sessionId) => {
-      socket.leave(`rag:${sessionId}`);
-    });
-
-    // HITL — the frontend sends the human's reply to a guidance request
-    socket.on("human_reply", ({ sessionId, reply }) => {
-      console.log(
-        `[Socket.io] human_reply for session ${sessionId}: ${(reply || "").slice(0, 80)}`,
-      );
-
-      // Resolve the pending guidance Promise in the agent
-      const pendingMap = globalThis.__pendingGuidance;
-      if (pendingMap && typeof pendingMap.get === "function") {
-        const pending = pendingMap.get(sessionId);
-        if (pending && typeof pending.resolve === "function") {
-          pending.resolve({
-            sessionId,
-            thoughtId: pending.request?.thoughtId ?? 0,
-            reply: reply || "No reply provided.",
-            timestamp: new Date().toISOString(),
-          });
-          pendingMap.delete(sessionId);
-        } else {
-          console.warn(
-            `[Socket.io] No pending guidance for session ${sessionId}`,
-          );
-        }
-      }
     });
 
     socket.on("disconnect", (reason) => {

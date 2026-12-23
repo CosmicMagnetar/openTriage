@@ -1,5 +1,5 @@
 import { renderHook, act, waitFor } from '@testing-library/react';
-import { clearQueryCache, fetchQuery, prefetch, useQuery } from '../../lib/query';
+import { setQueryScope, clearQueryCache, invalidate, fetchQuery, prefetch, useQuery } from '../../lib/query';
 
 describe('query cache', () => {
   beforeEach(() => {
@@ -60,4 +60,48 @@ describe('query cache', () => {
     prefetch('g', fetcher, 60_000);
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+});
+
+it('discards an old account response even when a new request uses the same key', async () => {
+  clearQueryCache();
+  setQueryScope('first');
+  let release;
+  const pending = fetchQuery('private', () => new Promise(resolve => { release = resolve; }));
+  await Promise.resolve();
+  setQueryScope('second');
+  await fetchQuery('private', async () => 'second result');
+  release('first result');
+  await pending;
+  const { result } = renderHook(() => useQuery('private', vi.fn()));
+  expect(result.current.data).toBe('second result');
+  expect(localStorage.setItem).not.toHaveBeenCalledWith('ot:q:second:private', expect.stringContaining('first result'));
+});
+
+it('does not repopulate the cache after sign-out', async () => {
+  clearQueryCache();
+  setQueryScope('private');
+  let release;
+  const pending = fetchQuery('detail', () => new Promise(resolve => { release = resolve; }));
+  await Promise.resolve();
+  clearQueryCache();
+  localStorage.setItem.mockClear();
+  release('private result');
+  await pending;
+  expect(localStorage.setItem).not.toHaveBeenCalled();
+});
+
+it('expires the saved copy too, so a page reload does not bring old data back as fresh', async () => {
+  const store = new Map([['ot:q:me:access', JSON.stringify({ data: 'old', updatedAt: Date.now() })], ['ot:q:me:other', JSON.stringify({ data: 'keep', updatedAt: 5 })]]);
+  vi.stubGlobal('localStorage', {
+    get length() { return store.size; },
+    key: (i) => [...store.keys()][i] ?? null,
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => store.set(k, v),
+    removeItem: (k) => store.delete(k),
+  });
+  setQueryScope('me');
+  invalidate('access'); // never read into memory on this page load
+  vi.unstubAllGlobals();
+  expect(JSON.parse(store.get('ot:q:me:access'))).toEqual({ data: 'old', updatedAt: 0 });
+  expect(JSON.parse(store.get('ot:q:me:other')).updatedAt).toBe(5);
 });

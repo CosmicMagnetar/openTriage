@@ -68,6 +68,8 @@ interface WebhookPayload {
         id: number;
         name: string;
         full_name: string;
+        private?: boolean;
+        visibility?: string;
         owner: {
             login: string;
             type: string;
@@ -131,7 +133,10 @@ export async function POST(request: NextRequest) {
         invalidateRepo(owner, repoShort);
         if (eventType !== "ping") {
             const number = payload.issue?.number ?? payload.pull_request?.number;
-            emitRepoChanged(repoName, eventType, number);
+            // Unknown and restricted visibility use authenticated polling only.
+            if (repo.private === false && repo.visibility === "public") {
+                emitRepoChanged(repoName, eventType, number);
+            }
             const signal = webhookSignal(eventType, payload.action, payload.pull_request?.merged);
             if (signal && number) {
                 const kind = payload.pull_request || payload.issue?.pull_request ? "pr" : "issue";

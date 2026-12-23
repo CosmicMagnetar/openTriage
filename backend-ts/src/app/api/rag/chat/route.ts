@@ -19,15 +19,18 @@ import { v4 as uuidv4 } from "uuid";
 export async function POST(request: NextRequest) {
     // Each request gets a sessionId so the frontend can join the right room.
     // If the client passes one we reuse it, otherwise we generate one.
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
+    if (!body) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
     const sessionId: string = body.session_id || uuidv4();
 
+    let userId = "";
     try {
         const user = await getCurrentUser(request);
         if (!user) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
+        userId = user.id;
         const { question, repo_name, top_k } = body;
 
         if (!question) {
@@ -35,7 +38,7 @@ export async function POST(request: NextRequest) {
         }
 
         // ── Stage 1: Retrieval ──────────────────────────────────────
-        emitStageUpdate(sessionId, {
+        emitStageUpdate(userId, sessionId, {
             stage: 1,
             label: "Retrieving relevant documents…",
             progress: 30,
@@ -45,7 +48,7 @@ export async function POST(request: NextRequest) {
 
         if (!result.success) {
             // ── Stage -1: Error ─────────────────────────────────────
-            emitStageUpdate(sessionId, {
+            emitStageUpdate(userId, sessionId, {
                 stage: -1,
                 label: "AI service unavailable",
                 meta: { error: result.error },
@@ -63,14 +66,14 @@ export async function POST(request: NextRequest) {
         }
 
         // ── Stage 2: Generation complete ────────────────────────────
-        emitStageUpdate(sessionId, {
+        emitStageUpdate(userId, sessionId, {
             stage: 2,
             label: "Answer generated",
             progress: 90,
         });
 
         // ── Stage 3: Done ───────────────────────────────────────────
-        emitStageUpdate(sessionId, {
+        emitStageUpdate(userId, sessionId, {
             stage: 3,
             label: "Complete",
             progress: 100,
@@ -78,10 +81,10 @@ export async function POST(request: NextRequest) {
 
         return NextResponse.json({ session_id: sessionId, ...result.data as object });
     } catch (error) {
-        emitStageUpdate(sessionId, {
+        emitStageUpdate(userId, sessionId, {
             stage: -1,
             label: "Internal error",
-            meta: { error: String(error) },
+
         });
 
         console.error("RAG chat error:", error);

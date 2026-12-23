@@ -9,7 +9,7 @@ import type { Responsiveness } from "@/lib/coordination";
 import { cached, getResponsiveness, MINUTE, peekCached } from "@/lib/github/services";
 import { validRepo } from "@/lib/github/route-helpers";
 import { badgeSvg, type BadgeData } from "@/lib/badge";
-import { serverOctokit } from "@/lib/github/octokit";
+import { readerScope, serverOctokit } from "@/lib/github/octokit";
 
 async function load(ownerIn: string, repoIn: string): Promise<BadgeData> {
     // Least-used server token (GITHUB_TOKENS pool); unauthenticated if none.
@@ -21,7 +21,7 @@ async function load(ownerIn: string, repoIn: string): Promise<BadgeData> {
     const starter = await octokit.search.issuesAndPullRequests({
         q: `repo:${owner}/${repo} is:issue is:open no:assignee label:"good first issue"`, per_page: 1,
     }).then((r) => r.data.total_count).catch(() => null);
-    let resp = peekCached<Responsiveness>(`resp:${owner}/${repo}`.toLowerCase()) ?? null;
+    let resp = peekCached<Responsiveness>(`resp:${owner}/${repo}:${readerScope(octokit)}`.toLowerCase()) ?? null;
     if (!resp && authed) resp = await getResponsiveness(octokit, owner, repo).catch(() => null);
     return { starterIssues: starter, medianResponseDays: resp?.medianFirstResponseHours != null ? resp.medianFirstResponseHours / 24 : null };
 }

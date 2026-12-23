@@ -18,6 +18,7 @@ export const STATUS_LABEL = {
   interested: 'Interested', applied: 'Applied', accepted: 'Accepted', in_progress: 'In progress',
   completed: 'Completed', not_selected: 'Not selected',
 };
+const contestLabels = { ...STATUS_LABEL, applied: 'Registered', in_progress: 'Building', completed: 'Submitted' };
 const STATUS_COLOR = { interested: 'gray', applied: 'blue', accepted: 'green', in_progress: 'green', completed: 'purple', not_selected: 'gray' };
 
 export function useMyPrograms() {
@@ -49,7 +50,7 @@ export function JoinForm({ program, onDone }) {
     <form onSubmit={save} className="mt-2 p-3 rounded-md border border-[var(--line)] bg-[var(--inset)] grid gap-2 sm:grid-cols-2">
       <label className="fs-12 text-[var(--muted)]">Where you are
         <select value={form.status} onChange={set('status')} className="mt-1 w-full ctl px-2 rounded-md fs-13 bg-[var(--panel)] border border-[var(--line)] text-[var(--text)]">
-          {Object.entries(STATUS_LABEL).filter(([k]) => k !== 'completed' && k !== 'not_selected').map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          {Object.entries(program.kind === 'hackathon' ? contestLabels : STATUS_LABEL).filter(([k]) => k !== 'completed' && k !== 'not_selected').map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
       </label>
       <label className="fs-12 text-[var(--muted)]">Round (optional)
@@ -97,6 +98,9 @@ function Outcome({ p }) {
 }
 
 function ProgramRow({ p }) {
+  const contest = p.programId?.startsWith('devpost-');
+  const labels = contest ? contestLabels : STATUS_LABEL;
+  const [notes, setNotes] = useState(p.notes || '');
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
   const setStatus = async (status) => {
@@ -111,16 +115,28 @@ function ProgramRow({ p }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="fs-14 font-semibold">{p.programName}</span>
         {p.round && <span className="fs-12-5 text-[var(--muted)]">{p.round}</span>}
-        <Tag color={STATUS_COLOR[p.status]}>{STATUS_LABEL[p.status] ?? p.status}</Tag>
+        <Tag color={STATUS_COLOR[p.status]}>{labels[p.status] ?? p.status}</Tag>
         {p.repo && <span className="mono fs-12 text-[var(--text-2)]">{p.repo}</span>}
         <span className="ml-auto flex items-center gap-1.5">
           <select value={p.status} onChange={(e) => setStatus(e.target.value)} aria-label="Status"
             className="ctl-sm px-1.5 rounded-md fs-12 bg-[var(--inset)] border border-[var(--line)] text-[var(--text-2)]">
-            {Object.entries(STATUS_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            {Object.entries(labels).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
           <Button size="sm" variant="subtle" aria-label="Remove" title="Remove" onClick={remove}><Trash2 className="w-3.5 h-3.5" /></Button>
         </span>
       </div>
+      {contest && (
+        <details className="mt-2 fs-13">
+          <summary className="cursor-pointer">Team and submission</summary>
+          <textarea aria-label="Contest notes" className="w-full my-2 p-2 rounded bg-[var(--inset)]" maxLength={2000} value={notes}
+            placeholder="Teammates, responsibilities and submission URL" onChange={e => setNotes(e.target.value)} />
+          <Button size="sm" onClick={async () => {
+            try { await workApi.updateMyProgram(p.id, { notes }); refresh(); toast.success('Contest notes saved'); }
+            catch (e) { toast.error(e.message); }
+          }}>Save notes</Button>
+          <p className="mt-2">Register and submit on the organizer’s site. Marking Submitted adds the contest to your profile.</p>
+        </details>
+      )}
       {p.needsOutcome && <Outcome p={p} />}
       {p.repo && !['completed', 'not_selected'].includes(p.status) && (
         <div className="mt-2 flex flex-wrap gap-1.5">

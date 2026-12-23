@@ -1,0 +1,16 @@
+.git
+.env
+.env.*
+*.pem
+*.key
+*.db
+*.db-*
+*.sqlite*
+*-wal
+*-shm
+*-info
+opentriage
+.venv
+venv
+__pycache__
+*.log

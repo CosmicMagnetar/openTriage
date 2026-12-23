@@ -7,6 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { heuristicTriage } from '@/lib/coordination/triage';
 import { endsOn, isExpired, kindOf, rollForward } from '@/lib/opportunities/normalize';
+import { bountyRepoProblem } from '@/lib/opportunities/adapters/bounties';
 import type { Program } from '@/lib/programs';
 
 const SKILLS = path.resolve(__dirname, '../../../../.agents/skills');
@@ -24,6 +25,7 @@ const RUNNERS: Record<string, (c: Case) => unknown> = {
     isExpired: (c) => isExpired(program(c.program), c.today!),
     rollForward: (c) => rollForward(program(c.program), c.today!),
     endsOn: (c) => endsOn(program(c.program)),
+    bountyRepoProblem: (c) => bountyRepoProblem(c.input as Parameters<typeof bountyRepoProblem>[0], c.today!),
     kindOf: (c) => kindOf(program(c.program)),
 };
 

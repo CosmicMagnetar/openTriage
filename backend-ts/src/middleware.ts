@@ -4,11 +4,9 @@ import { isPublicRoute, requiresAuth, getRequiredRole } from "@/lib/routeConfig"
 
 // CORS configuration
 const allowedOrigins = [
-    "http://localhost:5173",     // Vite dev
-    "http://localhost:3000",     // Next.js dev
-    "https://open-triage.vercel.app",
-    "https://opentriage.onrender.com",
-    "https://open-triage-6r2y.vercel.app", // Specific preview deployment
+    process.env.FRONTEND_URL || "https://open-triage.vercel.app",
+    ...(process.env.EXTRA_FRONTEND_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean),
+    ...(process.env.NODE_ENV === "development" ? ["http://localhost:5173", "http://localhost:3000"] : []),
 ];
 
 function base64UrlToBytes(input: string): Uint8Array {
@@ -56,8 +54,7 @@ async function verifyToken(token: string): Promise<{ user_id: string; role: stri
 
 export async function middleware(request: NextRequest) {
     const origin = request.headers.get("origin") || "";
-    // Allow any Vercel preview deployment or listed origins
-    const isAllowedOrigin = allowedOrigins.includes(origin) || origin.endsWith(".vercel.app");
+    const isAllowedOrigin = allowedOrigins.includes(origin);
     const pathname = request.nextUrl.pathname;
 
     // Handle preflight requests
@@ -125,6 +122,12 @@ export async function middleware(request: NextRequest) {
 
     // Handle actual requests
     const response = NextResponse.next();
+    response.headers.set("X-Content-Type-Options", "nosniff");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    response.headers.append("Vary", "Origin");
+    if (request.headers.has("Authorization")) {
+        response.headers.set("Cache-Control", "private, no-store");
+    }
 
     if (isAllowedOrigin) {
         response.headers.set("Access-Control-Allow-Origin", origin);

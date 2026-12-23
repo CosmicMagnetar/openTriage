@@ -10,6 +10,7 @@ import {
     itemPriority, prQuality,
     type IssueItem, type NextAction, type PRItem, type Responsiveness,
 } from "@/lib/coordination";
+import { readerScope } from "./octokit";
 import { observe } from "@/lib/history";
 import {
     fetchIssue, fetchItemExtras, fetchRecentMergedFiles, fetchResponsivenessSamples, fetchViewerPermissions, searchIssues, searchPRs,
@@ -27,20 +28,41 @@ type Entry = { value: unknown; freshUntil: number; staleUntil: number };
 const store = new Map<string, Entry>();
 const inflight = new Map<string, Promise<unknown>>();
 
+const sharedReads = new Map<string, Promise<Entry | null>>();
+
+function remember(key: string, entry: Entry) {
+    store.delete(key);
+    store.set(key, entry);
+    if (store.size > MAX_ENTRIES) store.delete(store.keys().next().value as string);
+}
+
+function readOnce(key: string) {
+    const pending = sharedReads.get(key);
+    if (pending) return pending;
+    const read = sharedGet(key).catch(() => null).then(entry => {
+        if (sharedReads.get(key) !== read) return null;
+        sharedReads.delete(key);
+        if (entry && Date.now() < entry.staleUntil) remember(key, entry);
+        return entry;
+    });
+    sharedReads.set(key, read);
+    return read;
+}
+
 function load<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
     const pending = inflight.get(key) as Promise<T> | undefined;
     if (pending) return pending;
+    sharedReads.delete(key);
     const p = fn()
         .then((value) => {
+            if (inflight.get(key) !== p) return value;
             const now = Date.now();
             const entry = { value, freshUntil: now + ttlMs, staleUntil: now + ttlMs + STALE_FOR_MS };
-            store.delete(key); // re-insert so Map order tracks recency
-            store.set(key, entry);
-            if (store.size > MAX_ENTRIES) store.delete(store.keys().next().value as string);
+            remember(key, entry);
             sharedSet(key, value, entry.freshUntil, entry.staleUntil); // other instances + after restart
             return value;
         })
-        .finally(() => inflight.delete(key));
+        .finally(() => { if (inflight.get(key) === p) inflight.delete(key); });
     inflight.set(key, p);
     return p;
 }
@@ -54,15 +76,9 @@ function load<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
  * Concurrent requests for the same key share one GitHub round-trip.
  */
 export async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>, fresh = false): Promise<T> {
+    if (!fresh && !store.has(key) && !inflight.has(key)) await readOnce(key);
+    const hit = store.get(key);
     const now = Date.now();
-    let hit = store.get(key);
-    if (!hit && !fresh && !inflight.has(key)) {
-        const shared = await sharedGet(key);
-        if (shared) {
-            hit = shared;
-            store.set(key, shared);
-        }
-    }
     if (!fresh && hit && now < hit.staleUntil) {
         if (now >= hit.freshUntil) load(key, ttlMs, fn).catch(() => { /* keep serving the stale value */ });
         return hit.value as T;
@@ -77,14 +93,24 @@ export function peekCached<T>(key: string): T | undefined {
 }
 
 function dropPrefix(prefix: string) {
-    for (const key of [...store.keys()]) if (key.startsWith(prefix)) store.delete(key);
+    for (const tier of [store, sharedReads, inflight]) {
+        for (const key of tier.keys()) if (key.startsWith(prefix)) tier.delete(key);
+    }
     sharedDropPrefix(prefix);
+}
+
+/** After account deletion: drop every in-memory answer keyed by this person (the shared tier is cleared with the account). */
+export function forgetUser(user: { id: string; username: string }) {
+    const login = user.username.toLowerCase();
+    for (const tier of [store, sharedReads, inflight]) {
+        for (const key of tier.keys()) if (key.includes(login) || key.includes(user.id.toLowerCase())) tier.delete(key);
+    }
 }
 
 /** Drop cached views of a repo (webhook, or after the user writes to GitHub). */
 export function invalidateRepo(owner: string, repo: string) {
     const r = `${owner}/${repo}`.toLowerCase();
-    for (const prefix of ["lens:", "resp:", "files:", "issue:", "ctx:", "pr:", "inbox:", "thread:"]) dropPrefix(`${prefix}${r}`);
+    for (const prefix of ["lens:", "resp:", "files:", "tree:", "issue:", "ctx:", "pr:", "inbox:", "thread:"]) dropPrefix(`${prefix}${r}`);
     // Per-user lists can contain this repo; drop them all.
     for (const prefix of ["na:", "prs:", "find:"]) dropPrefix(prefix);
 }
@@ -120,7 +146,7 @@ async function getTree(octokit: Octokit, owner: string, repo: string, branch: st
 }
 
 export async function getResponsiveness(octokit: Octokit, owner: string, repo: string): Promise<Responsiveness> {
-    return cached(`resp:${owner}/${repo}`.toLowerCase(), 6 * HOUR, async () =>
+    return cached(`resp:${owner}/${repo}:${readerScope(octokit)}`.toLowerCase(), 6 * HOUR, async () =>
         computeResponsiveness(await fetchResponsivenessSamples(octokit, owner, repo))
     );
 }
@@ -130,7 +156,7 @@ export async function getResponsiveness(octokit: Octokit, owner: string, repo: s
 // ---------------------------------------------------------------------------
 
 export async function buildRepoLens(octokit: Octokit, owner: string, repo: string) {
-    return cached(`lens:${owner}/${repo}`.toLowerCase(), HOUR, async () => {
+    return cached(`lens:${owner}/${repo}:${readerScope(octokit)}`.toLowerCase(), HOUR, async () => {
         const { data: meta } = await octokit.repos.get({ owner, repo });
         const branch = meta.default_branch;
         const [paths, readme, contributing, codeowners, pkg, recent, responsiveness, newcomerCount] = await Promise.all([
@@ -261,13 +287,13 @@ export async function buildContextPack(octokit: Octokit, owner: string, repo: st
     const [lens, related, recent] = await Promise.all([
         buildRepoLens(octokit, owner, repo).catch(() => null),
         findRelated(octokit, issue),
-        cached(`files:${owner}/${repo}`.toLowerCase(), HOUR, () => fetchRecentMergedFiles(octokit, owner, repo, 30)).catch(() => []),
+        cached(`files:${owner}/${repo}:${readerScope(octokit)}`.toLowerCase(), HOUR, () => fetchRecentMergedFiles(octokit, owner, repo, 30)).catch(() => []),
     ]);
 
     const text = [issue.title, issue.body, ...issue.comments.map((c) => c.body)].join("\n");
     const refs = extractCodeRefs(text);
     const { data: meta } = await octokit.repos.get({ owner, repo });
-    const tree = await cached(`tree:${owner}/${repo}`.toLowerCase(), HOUR, () => getTree(octokit, owner, repo, meta.default_branch));
+    const tree = await cached(`tree:${owner}/${repo}:${readerScope(octokit)}`.toLowerCase(), HOUR, () => getTree(octokit, owner, repo, meta.default_branch));
     const treeSet = new Set(tree);
 
     // Mentioned paths that really exist, plus files whose name matches a mentioned path's basename.
