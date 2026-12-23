@@ -49,7 +49,7 @@ describe('deleting an account', () => {
 
   it('privacy page is honest about token storage and write access', () => {
     const { container } = render(<MemoryRouter><PrivacyPage /></MemoryRouter>);
-    expect(container.textContent).toMatch(/not separately encrypted/);
+    expect(container.textContent).toMatch(/encrypted before it is stored/);
     expect(container.textContent).toMatch(/reading and writing your repositories, including private ones/);
   });
 });

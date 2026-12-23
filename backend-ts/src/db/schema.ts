@@ -1,5 +1,13 @@
-import { sqliteTable, text, integer, real, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, real, uniqueIndex, customType } from "drizzle-orm/sqlite-core";
 import { relations } from "drizzle-orm";
+import { openToken, sealToken } from "../lib/account/tokenBox";
+
+/** A text column that is encrypted in the database and plain in code. Raw SQL sees the encrypted value. */
+const encryptedToken = customType<{ data: string; driverData: string }>({
+    dataType: () => "text",
+    toDriver: sealToken,
+    fromDriver: openToken,
+});
 
 // =============================================================================
 // ENUMS (stored as TEXT with application-level validation)
@@ -37,7 +45,7 @@ export const users = sqliteTable("users", {
     username: text("username").notNull(),
     avatarUrl: text("avatar_url").notNull(),
     role: text("role"),  // email: text("email"),
-    githubAccessToken: text("github_access_token"),
+    githubAccessToken: encryptedToken("github_access_token"),
 
     // Sync status tracking (Phase 2) - DISABLED until Turso migration is applied
     // Run: turso db shell <db-name> < src/db/migrations/add_sync_status.sql
