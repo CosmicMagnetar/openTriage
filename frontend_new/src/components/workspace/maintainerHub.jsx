@@ -84,12 +84,20 @@ export function MaintainerGoalsStrip() {
   const m = q.data?.goals?.maintainer;
   if (!q.data) return null;
   const empty = !m || (!m.goals.length && !m.hoursPerWeek && !m.away.on);
-  if (editing || empty) {
+  if (editing) {
     return (
-      <Card title={empty ? 'What do you want for your repos? (optional)' : 'Your maintainer goals'}
+      <Card title="Your maintainer goals"
         right={empty && <span className="fs-12 text-[var(--muted)]">Orders your to-do and funding.</span>}>
-        <MaintainerGoals onDone={empty ? undefined : () => setEditing(false)} />
+        <MaintainerGoals onDone={() => setEditing(false)} />
       </Card>
+    );
+  }
+  if (empty) {
+    return (
+      <p className="fs-13 text-[var(--muted)]">
+        Shown in the usual order.{' '}
+        <button onClick={() => setEditing(true)} className="text-[var(--link)] hover:underline">Set goals for your repos</button>
+      </p>
     );
   }
   return (

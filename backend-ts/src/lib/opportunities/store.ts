@@ -16,7 +16,8 @@ export async function loadOpportunities(now = new Date()): Promise<{ list: Progr
             const list = rows
                 .filter((r) => r.linkFailures < 2)
                 .map((r) => rollForward({ ...(JSON.parse(r.data) as Program), kind: r.kind as Program["kind"] }, today))
-                .filter((p) => !isExpired(p, today));
+                // Bounties stored before repos were checked for real merges stay hidden until the next sync.
+                .filter((p) => !isExpired(p, today) && (p.kind !== "bounty" || !!p.lastMergedAt));
             memo = { at: Date.now(), list };
             return { list, fromSeed: false };
         }

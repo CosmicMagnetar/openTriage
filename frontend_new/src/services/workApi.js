@@ -35,6 +35,8 @@ const fresh = (o) => (o?.fresh ? { fresh: 1 } : {});
 const ref = (owner, repo, number) => `${enc(owner)}/${enc(repo)}/${enc(number)}`;
 
 export const workApi = {
+  /** Delete the account and everything stored about you. `confirm` is your GitHub username. */
+  deleteAccount: (confirm) => send('delete', '/me', { confirm }),
   quickFix: (body) => send("post", "/ai/quick-fix", body),
   nextActions: (workspace, o) => get("/next-actions", { workspace, ...fresh(o) }),
   findWork: (filters, o) => get("/work/find", { ...filters, ...fresh(o) }),
@@ -121,7 +123,7 @@ export const keys = {
   access: () => `access:${(localStorage.getItem("token") || "").slice(-16)}`,
   goals: () => "goals",
   todo: (repo) => `todo:${repo}`.toLowerCase(),
-  context: (o, r) => `context:${o}/${r}`.toLowerCase(),
+  repoContext: (o, r) => `context:${o}/${r}`.toLowerCase(),
   aiKey: () => "ai-key",
   analysis: (o, r) => `ai:${o}/${r}`.toLowerCase(),
   funding: () => "funding",

@@ -49,6 +49,8 @@ export interface Program {
     repo?: string;
     /** A few concrete items (e.g. open bounty issues with their amount). */
     items?: Array<{ title: string; url: string; amount: string | null }>;
+    /** Bounties: day the repo last merged a pull request (YYYY-MM-DD). */
+    lastMergedAt?: string;
 }
 
 export type ProgramStatus = "open" | "upcoming" | "closed";

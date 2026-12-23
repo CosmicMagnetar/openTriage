@@ -10,7 +10,7 @@ import { opportunities, opportunitySyncRuns } from "@/db/schema";
 import { programs as seed, type Program } from "@/lib/programs";
 import { gsocFromApi } from "./adapters/gsoc";
 import { outreachyFromHtml } from "./adapters/outreachy";
-import { BOUNTY_LABELS, bountiesToPrograms, type BountyIssue } from "./adapters/bounties";
+import { BOUNTY_LABELS, bountiesToPrograms, type BountyIssue, type BountyRepo } from "./adapters/bounties";
 import { DEVPOST_URL, devpostFromApi } from "./adapters/devpost";
 import { LFX_API, lfxFromApi, type LfxProgram } from "./adapters/lfx";
 import { isoDay } from "./dates";
@@ -104,13 +104,23 @@ export async function collect(today = isoDay(new Date())): Promise<SourceResult[
                 items.push(...(d.items ?? []));
             }
             const repos = [...new Set(items.map((i) => i.repository_url.replace("https://api.github.com/repos/", "")))].slice(0, 60);
-            const stars = new Map<string, number>();
+            const checked = new Map<string, BountyRepo>();
+            let limited: unknown = null;
             await pool(repos, 4, async (r) => {
-                try { const d = await get(`https://api.github.com/repos/${r}`, { github: true }); // Open source only: public, active, with a real license.
+                try {
+                    const d = await get(`https://api.github.com/repos/${r}`, { github: true });
+                    // Open source only: public, active, with a real license.
                     const lic = d.license?.spdx_id;
-                    if (!d.private && !d.archived && lic && lic !== "NOASSERTION") stars.set(r, d.stargazers_count); } catch { /* skip */ }
+                    if (d.private || d.archived || !lic || lic === "NOASSERTION" || d.stargazers_count < 20) return;
+                    const closedPRs = await get(`https://api.github.com/repos/${r}/pulls?state=closed&sort=updated&direction=desc&per_page=50`, { github: true });
+                    checked.set(r, { stars: d.stargazers_count, createdAt: d.created_at, closedPRs });
+                } catch (e) {
+                    // One unreadable repo is skipped; a rate limit would silently empty the list.
+                    if (/^(403|429) /.test(e instanceof Error ? e.message : "")) limited = e;
+                }
             });
-            return bountiesToPrograms(items, stars);
+            if (limited) throw limited; // keeps the previous rows
+            return bountiesToPrograms(items, checked, today);
         }),
     ]);
 }

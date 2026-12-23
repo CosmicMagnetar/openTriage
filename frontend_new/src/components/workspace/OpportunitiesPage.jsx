@@ -74,7 +74,13 @@ function ProgramCard({ p, joined, why }) {
       {p.datesChangedAt && daysUntil(p.datesChangedAt) > -30 && (
         <p className="fs-12-5 text-[var(--amber)]">Dates on the official page changed on {new Date(p.datesChangedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}. Check them before applying.</p>
       )}
-      {p.reward && <p className="fs-13"><span className="text-[var(--muted)]">Reward: </span><span className="font-semibold">{p.reward}</span></p>}
+      {p.kind === 'bounty' && (
+        <p className="fs-12-5 text-[var(--muted)]">
+          {p.lastMergedAt && <>Last merged a pull request {new Date(`${p.lastMergedAt}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}. </>}
+          Payment is not guaranteed. OpenTriage doesn't handle or check it.
+        </p>
+      )}
+      {p.reward && <p className="fs-13"><span className="text-[var(--muted)]">{p.kind === 'bounty' ? 'Stated reward: ' : 'Reward: '}</span><span className="font-semibold">{p.reward}</span></p>}
       {p.items?.length > 0 && (
         <ul className="-mx-1">
           {p.items.slice(0, 3).map((it) => (

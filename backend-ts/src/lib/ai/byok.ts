@@ -118,3 +118,6 @@ export async function deleteKey(userId: string): Promise<void> {
     await syncDb().run(sql`DELETE FROM user_ai_keys WHERE user_id = ${userId}`);
     recent.set(userId, { row: null, at: Date.now() });
 }
+
+/** Drop the in-memory copy after the account is deleted. */
+export function forgetKey(userId: string): void { recent.delete(userId); }

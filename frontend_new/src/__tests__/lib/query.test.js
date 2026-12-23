@@ -1,5 +1,5 @@
 import { renderHook, act, waitFor } from '@testing-library/react';
-import { setQueryScope, clearQueryCache, fetchQuery, prefetch, useQuery } from '../../lib/query';
+import { setQueryScope, clearQueryCache, invalidate, fetchQuery, prefetch, useQuery } from '../../lib/query';
 
 describe('query cache', () => {
   beforeEach(() => {
@@ -88,4 +88,20 @@ it('does not repopulate the cache after sign-out', async () => {
   release('private result');
   await pending;
   expect(localStorage.setItem).not.toHaveBeenCalled();
+});
+
+it('expires the saved copy too, so a page reload does not bring old data back as fresh', async () => {
+  const store = new Map([['ot:q:me:access', JSON.stringify({ data: 'old', updatedAt: Date.now() })], ['ot:q:me:other', JSON.stringify({ data: 'keep', updatedAt: 5 })]]);
+  vi.stubGlobal('localStorage', {
+    get length() { return store.size; },
+    key: (i) => [...store.keys()][i] ?? null,
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => store.set(k, v),
+    removeItem: (k) => store.delete(k),
+  });
+  setQueryScope('me');
+  invalidate('access'); // never read into memory on this page load
+  vi.unstubAllGlobals();
+  expect(JSON.parse(store.get('ot:q:me:access'))).toEqual({ data: 'old', updatedAt: 0 });
+  expect(JSON.parse(store.get('ot:q:me:other')).updatedAt).toBe(5);
 });

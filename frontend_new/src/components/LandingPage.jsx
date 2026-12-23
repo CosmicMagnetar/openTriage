@@ -1,10 +1,11 @@
-import { Compass, Github, Zap, Users, BarChart3, GitPullRequest, Bot, BookOpen, ArrowRight, ChevronRight, Star, Mail, Play, CheckCircle2, Shield, Clock, Sparkles, Code2, Target, MessageSquare, Heart, ExternalLink, FolderPlus, GitBranch, Reply, UserPlus, Eye, Settings, Bell, ChevronDown, Cpu, Brain, Database, Workflow, Check, Tag, User, Award, Search, Send, MessageCircle, FileText, Layers, Trophy, Link } from 'lucide-react';
+import { Compass, Github, Users, BarChart3, GitPullRequest, Bot, BookOpen, ArrowRight, Star, Play, CheckCircle2, Shield, Clock, Code2, Heart, ExternalLink, GitBranch, Settings, Cpu, Workflow, Check, Search } from 'lucide-react';
 import Logo from './Logo';
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import useAuthStore from '../stores/authStore';
 import { GITHUB_LOGIN_URL } from '../lib/config';
+import { DEMO_STEPS } from './landingDemo';
 
 // ============================================
 // REUSABLE COMPONENTS
@@ -187,40 +188,6 @@ const StepIndicator = ({ icon: Icon, title, color = 'emerald', index, isActive, 
 };
 
 
-// Typing animation component
-const TypewriterText = ({ text, delay = 0 }) => {
-    const [displayText, setDisplayText] = useState('');
-    const [started, setStarted] = useState(false);
-
-    useEffect(() => {
-        const startTimer = setTimeout(() => setStarted(true), delay);
-        return () => clearTimeout(startTimer);
-    }, [delay]);
-
-    useEffect(() => {
-        if (!started) return;
-        let currentIndex = 0;
-        const interval = setInterval(() => {
-            if (currentIndex <= text.length) {
-                setDisplayText(text.slice(0, currentIndex));
-                currentIndex++;
-            } else {
-                clearInterval(interval);
-            }
-        }, 30);
-        return () => clearInterval(interval);
-    }, [text, started]);
-
-    return (
-        <span>
-            {displayText}
-            {displayText.length < text.length && started && (
-                <span className="inline-block w-2 h-4 bg-[#5fbf62] ml-0.5 animate-pulse" />
-            )}
-        </span>
-    );
-};
-
 // Confetti celebration component
 const Confetti = ({ show }) => {
     const colors = ['#57ab5a', '#5b9dff', '#a77ef0', '#e3a72f', '#6ea8ff', '#5fbf62'];
@@ -259,344 +226,7 @@ const Confetti = ({ show }) => {
 
 // Interactive Demo Simulation
 const InteractiveDemo = ({ role, step }) => {
-    const contributorSteps = [
-        {
-            content: (
-                <div className="space-y-4">
-                    <div className="text-center">
-                        <motion.div
-                            animate={{ scale: [1, 1.05, 1] }}
-                            transition={{ repeat: Infinity, duration: 2 }}
-                            className="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-br from-[#57ab5a] to-[#5fbf62] flex items-center justify-center"
-                        >
-                            <Github className="w-10 h-10 text-black" />
-                        </motion.div>
-                        <h4 className="text-[#ececef] font-semibold mb-2">Connect Your GitHub</h4>
-                        <p className="text-[#8c8c95] text-sm mb-4">One-click secure authentication</p>
-                        <motion.button
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
-                            className="px-6 py-3 bg-white text-black font-semibold rounded-xl flex items-center gap-2 mx-auto"
-                        >
-                            <Github className="w-5 h-5" />
-                            Authorize OpenTriage
-                        </motion.button>
-                    </div>
-                </div>
-            )
-        },
-        {
-            content: (
-                <div className="space-y-4">
-                    <div className="flex items-center gap-2 p-3 bg-[#17171b] rounded-lg border border-white/[0.14]">
-                        <Link className="w-5 h-5 text-[#8c8c95]" />
-                        <span className="text-[#b9b9c1]"><TypewriterText text="https://github.com/facebook/react" /></span>
-                    </div>
-                    <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 1.5 }}
-                        className="flex items-center gap-3 p-4 bg-[#17171b]/50 rounded-xl border border-[#57ab5a]/30"
-                    >
-                        <div className="w-12 h-12 rounded-lg bg-[#5b9dff]/20 flex items-center justify-center">
-                            <FolderPlus className="w-6 h-6 text-[#5b9dff]" />
-                        </div>
-                        <div className="flex-1">
-                            <div className="text-[#ececef] font-semibold">facebook/react</div>
-                            <div className="text-[#8c8c95] text-sm">A JavaScript library for building UIs</div>
-                        </div>
-                        <motion.div
-                            animate={{ scale: [1, 1.1, 1] }}
-                            transition={{ repeat: Infinity, duration: 1.5 }}
-                            className="px-4 py-2 bg-[#57ab5a] text-black font-semibold rounded-lg"
-                        >
-                            Add Project
-                        </motion.div>
-                    </motion.div>
-                </div>
-            )
-        },
-        {
-            content: (
-                <div className="space-y-3">
-                    {[
-                        { title: 'Fix memory leak in useEffect', labels: ['bug', 'good first issue'], comments: 12 },
-                        { title: 'Add TypeScript types for hooks', labels: ['enhancement', 'help wanted'], comments: 8 },
-                        { title: 'Update docs for Suspense', labels: ['documentation'], comments: 3 },
-                    ].map((issue, i) => (
-                        <motion.div
-                            key={i}
-                            initial={{ opacity: 0, x: -20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: i * 0.2 }}
-                            whileHover={{ x: 5, backgroundColor: 'rgba(87, 171, 90, 0.1)' }}
-                            className="flex items-center gap-3 p-3 bg-[#17171b]/50 rounded-lg border border-white/10 cursor-pointer transition-all"
-                        >
-                            <div className={`w-3 h-3 rounded-full ${i === 0 ? 'bg-[#5fbf62]' : 'bg-[#6b6b74]'}`} />
-                            <div className="flex-1">
-                                <div className="text-[#ececef] text-sm font-medium">{issue.title}</div>
-                                <div className="flex gap-2 mt-1">
-                                    {issue.labels.map((label, j) => (
-                                        <span key={j} className="px-2 py-0.5 bg-[#5b9dff]/20 text-[#5b9dff] text-xs rounded-full">
-                                            {label}
-                                        </span>
-                                    ))}
-                                </div>
-                            </div>
-                            <div className="text-[#6b6b74] text-sm flex items-center gap-1">
-                                <MessageSquare className="w-4 h-4" /> {issue.comments}
-                            </div>
-                        </motion.div>
-                    ))}
-                </div>
-            )
-        },
-        {
-            content: (
-                <div className="space-y-4">
-                    <div className="flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#5b9dff] to-[#a77ef0] flex items-center justify-center flex-shrink-0">
-                            <Bot className="w-4 h-4 text-[#ececef]" />
-                        </div>
-                        <div className="flex-1 p-4 bg-[#17171b]/80 rounded-2xl rounded-tl-none">
-                            <div className="text-[#b9b9c1] text-sm">
-                                <TypewriterText text="I've analyzed the codebase. The memory leak occurs in the cleanup function. Here's a suggested fix..." delay={500} />
-                            </div>
-                        </div>
-                    </div>
-                    <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 2.5 }}
-                        className="ml-11 p-3 bg-[#57ab5a]/10 rounded-lg border border-[#57ab5a]/30"
-                    >
-                        <div className="text-xs text-[#5fbf62] mb-2">AI Suggested Code</div>
-                        <code className="text-sm text-[#b9b9c1] font-mono block">
-                            useEffect(() =&gt; {'{'}<br />
-                            &nbsp;&nbsp;const sub = subscribe();<br />
-                            &nbsp;&nbsp;return () =&gt; sub.cleanup();<br />
-                            {'}'}, [deps]);
-                        </code>
-                    </motion.div>
-                </div>
-            )
-        },
-        {
-            content: (
-                <div className="space-y-3">
-                    <div className="flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-full bg-[#26262c] flex items-center justify-center">
-                            <User className="w-4 h-4 text-[#b9b9c1]" />
-                        </div>
-                        <div className="p-3 bg-[#26262c]/50 rounded-2xl rounded-tl-none">
-                            <p className="text-[#ececef] text-sm">How does the reconciler work?</p>
-                        </div>
-                    </div>
-                    <div className="flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-full bg-[#4a944d] flex items-center justify-center flex-shrink-0">
-                            <Sparkles className="w-4 h-4 text-[#ececef]" />
-                        </div>
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.9 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            className="flex-1 p-4 bg-[#17171b]/80 rounded-2xl rounded-tl-none border border-[#a77ef0]/20"
-                        >
-                            <div className="text-[#b9b9c1] text-sm leading-relaxed">
-                                <TypewriterText text="React's reconciliation uses a 'diffing' algorithm to compare Virtual DOM trees. It updates only changed elements for optimal performance!" delay={300} />
-                            </div>
-                        </motion.div>
-                    </div>
-                </div>
-            )
-        },
-        {
-            content: (
-                <div className="text-center">
-                    <motion.div
-                        initial={{ scale: 0, rotate: -180 }}
-                        animate={{ scale: 1, rotate: 0 }}
-                        transition={{ type: 'spring', damping: 10 }}
-                        className="relative inline-block mb-4"
-                    >
-                        <div className="w-24 h-24 rounded-full bg-gradient-to-br from-yellow-500 via-orange-500 to-[#f0605a] flex items-center justify-center">
-                            <Trophy className="w-12 h-12 text-[#ececef]" />
-                        </div>
-                        <motion.div
-                            animate={{ scale: [1, 1.2, 1] }}
-                            transition={{ repeat: Infinity, duration: 1 }}
-                            className="absolute -top-1 -right-1 w-8 h-8 bg-[#57ab5a] rounded-full flex items-center justify-center text-black font-bold text-sm"
-                        >
-                            +1
-                        </motion.div>
-                    </motion.div>
-                    <h4 className="text-[#ececef] font-bold text-lg mb-1">First Contribution!</h4>
-                    <p className="text-[#8c8c95] text-sm mb-4">You earned your first badge</p>
-                    <div className="flex gap-3 justify-center flex-wrap">
-                        {['3 day streak', '150 XP', 'Level 2'].map((stat, i) => (
-                            <motion.div
-                                key={i}
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.5 + i * 0.1 }}
-                                className="px-3 py-2 bg-[#17171b] rounded-lg text-sm text-[#ececef]"
-                            >
-                                {stat}
-                            </motion.div>
-                        ))}
-                    </div>
-                </div>
-            )
-        }
-    ];
-
-    const maintainerSteps = [
-        contributorSteps[0],
-        {
-            content: (
-                <div className="space-y-3">
-                    <div className="text-xs text-[#6b6b74] mb-2">Syncing your repositories...</div>
-                    {['awesome-project', 'react-toolkit', 'node-api'].map((repo, i) => (
-                        <motion.div
-                            key={i}
-                            initial={{ opacity: 0, x: -30 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: i * 0.3 }}
-                            className="flex items-center gap-3 p-3 bg-[#17171b]/50 rounded-lg border border-white/10"
-                        >
-                            <motion.div
-                                initial={{ scale: 0 }}
-                                animate={{ scale: 1 }}
-                                transition={{ delay: i * 0.3 + 0.2, type: 'spring' }}
-                                className="w-10 h-10 rounded-lg bg-[#5b9dff]/20 flex items-center justify-center"
-                            >
-                                <FolderPlus className="w-5 h-5 text-[#5b9dff]" />
-                            </motion.div>
-                            <div className="flex-1">
-                                <div className="text-[#ececef] font-medium">{repo}</div>
-                                <div className="text-[#6b6b74] text-xs">{Math.floor(Math.random() * 50 + 10)} open issues</div>
-                            </div>
-                            <motion.div
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                transition={{ delay: i * 0.3 + 0.4 }}
-                            >
-                                <Check className="w-5 h-5 text-[#5fbf62]" />
-                            </motion.div>
-                        </motion.div>
-                    ))}
-                </div>
-            )
-        },
-        {
-            content: (
-                <div className="p-4 bg-[#17171b]/50 rounded-xl border border-[#a77ef0]/30">
-                    <div className="flex items-center gap-3 mb-4">
-                        <GitPullRequest className="w-6 h-6 text-[#a77ef0]" />
-                        <div>
-                            <div className="text-[#ececef] font-semibold">#127 – Add dark mode</div>
-                            <div className="text-[#8c8c95] text-xs">+312 -45 • 8 files</div>
-                        </div>
-                    </div>
-                    <div className="grid grid-cols-3 gap-3">
-                        {[
-                            { label: 'Quality', value: 92, color: '#57ab5a' },
-                            { label: 'Tests', value: 85, color: '#5b9dff' },
-                            { label: 'Security', value: 100, color: '#a77ef0' },
-                        ].map((metric, i) => (
-                            <div key={i} className="text-center">
-                                <div className="h-2 bg-[#26262c] rounded-full overflow-hidden mb-2">
-                                    <motion.div
-                                        initial={{ width: 0 }}
-                                        animate={{ width: `${metric.value}%` }}
-                                        transition={{ delay: i * 0.2 + 0.3, duration: 0.8 }}
-                                        className="h-full"
-                                        style={{ backgroundColor: metric.color }}
-                                    />
-                                </div>
-                                <div className="text-[#8c8c95] text-xs">{metric.label}</div>
-                                <div className="text-[#ececef] font-semibold">{metric.value}%</div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )
-        },
-        {
-            content: (
-                <div className="p-4 bg-gradient-to-br from-orange-500/10 to-yellow-500/10 rounded-xl border border-orange-500/30">
-                    <div className="flex items-center gap-2 mb-3">
-                        <Sparkles className="w-5 h-5 text-orange-400" />
-                        <span className="text-orange-400 font-semibold text-sm">AI Summary</span>
-                    </div>
-                    <div className="text-[#ececef] text-sm leading-relaxed">
-                        <TypewriterText text="This PR implements dark mode using CSS variables and React Context. All tests pass. Ready for review!" delay={300} />
-                    </div>
-                </div>
-            )
-        },
-        {
-            content: (
-                <div className="space-y-3">
-                    <div className="text-xs text-[#6b6b74] mb-2">Quick Response Templates</div>
-                    {[
-                        { icon: Check, label: 'LGTM', text: 'Looks good! Great work.' },
-                        { icon: Settings, label: 'Minor Changes', text: 'Just a few tweaks needed.' },
-                        { icon: FileText, label: 'Need Tests', text: 'Please add tests.' },
-                    ].map((template, i) => (
-                        <motion.div
-                            key={i}
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: i * 0.15 }}
-                            whileHover={{ scale: 1.02, x: 5 }}
-                            className="flex items-center gap-3 p-3 bg-[#17171b]/50 rounded-lg border border-white/10 cursor-pointer hover:border-[#5fbf62]/30 transition-all"
-                        >
-                            <template.icon className="w-5 h-5 text-[#5fbf62]" />
-                            <div className="flex-1">
-                                <div className="text-[#ececef] text-sm font-medium">{template.label}</div>
-                                <div className="text-[#8c8c95] text-xs">{template.text}</div>
-                            </div>
-                            <Send className="w-4 h-4 text-[#6b6b74]" />
-                        </motion.div>
-                    ))}
-                </div>
-            )
-        },
-        {
-            content: (
-                <div className="space-y-4">
-                    <div className="flex items-center justify-between p-3 bg-[#57ab5a]/10 rounded-lg border border-[#57ab5a]/30">
-                        <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#57ab5a] to-[#5fbf62] flex items-center justify-center">
-                                <User className="w-5 h-5 text-black" />
-                            </div>
-                            <div>
-                                <div className="text-[#ececef] font-medium">Alex Chen</div>
-                                <div className="text-[#5fbf62] text-xs">3 PRs merged</div>
-                            </div>
-                        </div>
-                        <motion.span
-                            animate={{ scale: [1, 1.1, 1] }}
-                            transition={{ repeat: Infinity, duration: 1.5 }}
-                            className="px-3 py-1 bg-[#57ab5a] text-black text-xs font-bold rounded-full"
-                        >
-                            Top Contributor
-                        </motion.span>
-                    </div>
-                    <div className="grid grid-cols-3 gap-3 text-center">
-                        {[{ value: '24', label: 'Open PRs' }, { value: '156', label: 'This month' }, { value: '98%', label: 'Response' }].map((stat, i) => (
-                            <div key={i} className="p-3 bg-[#17171b]/50 rounded-lg">
-                                <div className="text-[#ececef] font-bold text-xl">{stat.value}</div>
-                                <div className="text-[#8c8c95] text-xs">{stat.label}</div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )
-        }
-    ];
-
-    const steps = role === 'contributor' ? contributorSteps : maintainerSteps;
+    const steps = DEMO_STEPS[role];
 
     return (
         <div className="relative min-h-[350px] bg-[#0f0f12]/70 rounded-2xl p-6 border border-white/10 overflow-hidden">
@@ -652,25 +282,7 @@ const OnboardingTutorial = () => {
     const [isAutoPlaying, setIsAutoPlaying] = useState(false);
     const [showConfetti, setShowConfetti] = useState(false);
 
-    const contributorSteps = [
-        { icon: Github, title: 'Connect GitHub', description: 'Sign in securely with OAuth', color: 'emerald' },
-        { icon: Link, title: 'Add Repository', description: 'Paste a repo link to explore', color: 'blue' },
-        { icon: Search, title: 'Browse Issues', description: 'Find issues to contribute to', color: 'purple' },
-        { icon: Bot, title: 'AI Assistance', description: 'Get smart code suggestions', color: 'orange' },
-        { icon: MessageCircle, title: 'Project Chat', description: 'Ask questions about the code', color: 'cyan' },
-        { icon: Trophy, title: 'Earn Badges', description: 'Track your achievements', color: 'amber' },
-    ];
-
-    const maintainerSteps = [
-        { icon: Github, title: 'Connect GitHub', description: 'Sign in securely with OAuth', color: 'emerald' },
-        { icon: FolderPlus, title: 'Sync Repos', description: 'Import your repositories', color: 'blue' },
-        { icon: GitPullRequest, title: 'Analyze PRs', description: 'AI-powered PR analysis', color: 'purple' },
-        { icon: FileText, title: 'PR Summaries', description: 'Instant AI summaries', color: 'orange' },
-        { icon: Send, title: 'Quick Replies', description: 'Template responses', color: 'cyan' },
-        { icon: Users, title: 'Manage Team', description: 'Organize contributors', color: 'amber' },
-    ];
-
-    const steps = activeTab === 'contributor' ? contributorSteps : maintainerSteps;
+    const steps = DEMO_STEPS[activeTab];
 
     useEffect(() => {
         if (isAutoPlaying) {
@@ -724,7 +336,7 @@ const OnboardingTutorial = () => {
                     badge="INTERACTIVE TUTORIAL"
                     badgeColor="green"
                     title="Experience OpenTriage"
-                    subtitle="Explore sample scenarios with illustrative data. Live tools depend on your workspace and settings."
+                    subtitle="A tour with sample data. The names below are made up; the tools are real."
                 />
 
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
@@ -791,8 +403,10 @@ const OnboardingTutorial = () => {
                         </motion.button>
                     </div>
 
-                    {/* Steps Row - Centered */}
-                    <div className="flex justify-center gap-0 overflow-x-auto pb-4 scrollbar-hide">
+                    {/* Steps row */}
+                    <div className="overflow-x-auto pt-3 pb-4 scrollbar-hide">
+                        {/* w-max + mx-auto centres the row but keeps the first step reachable when it has to scroll. */}
+                        <div className="flex w-max mx-auto px-2">
                         {steps.map((step, idx) => (
                             <StepIndicator
                                 key={idx}
@@ -804,6 +418,7 @@ const OnboardingTutorial = () => {
                                 onClick={() => { setActiveStep(idx); setIsAutoPlaying(false); }}
                             />
                         ))}
+                        </div>
                     </div>
                 </div>
 
@@ -923,7 +538,7 @@ const LandingPage = () => {
                             <img
                                 src={user.avatarUrl || 'https://github.com/ghost.png'}
                                 alt={user.username}
-                                className="w-8 h-8 rounded-full border border-white/[0.14]"
+                                className="w-8 h-8 rounded-full border border-white/[0.14] hidden sm:block"
                             />
                             <span className="text-[#ececef] text-sm font-medium hidden sm:inline">{user.username}</span>
                             <button
@@ -1104,8 +719,8 @@ const LandingPage = () => {
             {/* CTA */}
             <section className="py-24 px-4 bg-[#0f0f12]/30">
                 <div className="max-w-4xl mx-auto text-center">
-                    <h2 className="text-3xl md:text-4xl font-bold text-[#ececef] mb-4">Ready to Transform Your Workflow?</h2>
-                    <p className="text-[#8c8c95] mb-8">Join thousands of developers using OpenTriage.</p>
+                    <h2 className="text-3xl md:text-4xl font-bold text-[#ececef] mb-4">Find your next contribution</h2>
+                    <p className="text-[#8c8c95] mb-8">Sign in with GitHub to see issues that fit you, or the reviews waiting on you.</p>
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                         <button onClick={handleLogin} className="inline-flex items-center gap-2 px-8 py-4 bg-[#57ab5a] text-black rounded-lg font-semibold text-lg hover:bg-[#4a944d] transition-colors">
                             <Github className="w-5 h-5" />
@@ -1164,6 +779,8 @@ const LandingPage = () => {
                         <div>
                             <h4 className="text-[#ececef] font-semibold mb-4">Legal</h4>
                             <ul className="space-y-3 text-sm">
+                                <li><Link to="/privacy" className="text-[#8c8c95] hover:text-[#ececef] transition-colors">Privacy</Link></li>
+                                <li><Link to="/data-deletion" className="text-[#8c8c95] hover:text-[#ececef] transition-colors">Delete your data</Link></li>
                                 <li><a href="https://github.com/CosmicMagnetar/openTriage/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" className="text-[#8c8c95] hover:text-[#ececef] transition-colors flex items-center gap-1">MIT License <ExternalLink className="w-3 h-3" /></a></li>
                             </ul>
                         </div>

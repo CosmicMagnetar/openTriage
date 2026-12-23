@@ -3,10 +3,11 @@
  * (maintainer), saved replies, AI.
  */
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Check, Eye, EyeOff, GripVertical, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { disableNotify, enableNotify, notifyEnabled, notifySupported } from '../../lib/notify';
-import useAuthStore from '../../stores/authStore';
+import useAuthStore, { clearDeviceData } from '../../stores/authStore';
 import { keys, parseGitHubRef, workApi } from '../../services/workApi';
 import { invalidate, useQuery } from '../../lib/query';
 import { AiKeySettings } from './aiAnalysis';
@@ -281,6 +282,39 @@ function NotifySettings() {
   );
 }
 
+export function DeleteAccount({ username }) {
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const matches = !!username && typed.trim().toLowerCase() === username.toLowerCase();
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!matches || busy) return;
+    setBusy(true);
+    try {
+      const { githubRevoked } = await workApi.deleteAccount(typed.trim());
+      // Preferences, drafts and cached lists on this device belong to the account too.
+      clearDeviceData();
+      window.location.replace(`/data-deletion?done=${githubRevoked ? 'all' : 'revoke'}`);
+    } catch (err) {
+      toast.error(err.message);
+      setBusy(false);
+    }
+  };
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <p className="fs-13 text-[var(--text-2)]">
+        Deletes your account and everything OpenTriage stores about you, then removes its access to your GitHub. This cannot be undone. Nothing on GitHub is deleted.{' '}
+        <Link to="/data-deletion" className="text-[var(--link)] hover:underline">What gets deleted</Link>
+      </p>
+      <label className="block fs-13">
+        Type <strong>{username}</strong> to confirm
+        <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} className="mt-1 max-w-xs block" />
+      </label>
+      <Button type="submit" variant="danger" disabled={!matches || busy}>{busy ? 'Deleting…' : 'Delete my account'}</Button>
+    </form>
+  );
+}
+
 export default function SettingsPage() {
   const { user, role } = useAuthStore();
   const ws = role === 'MAINTAINER' ? 'maintainer' : 'contributor';
@@ -307,6 +341,11 @@ export default function SettingsPage() {
           {/* Server-side, encrypted per user (replaces the old panel that kept keys in this browser's storage). */}
           <Block title="AI with your own key (optional)">
             <AiKeySettings />
+          </Block>
+        </div>
+        <div id="delete" className="scroll-mt-20">
+          <Block title="Delete account">
+            <DeleteAccount username={user?.username} />
           </Block>
         </div>
       </div>

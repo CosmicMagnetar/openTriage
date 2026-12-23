@@ -53,6 +53,9 @@
       "program": { "tags": ["grant"] },
       "expected": "grant",
       "assertions": ["Old seed rows without kind get it from their tags"]
-    }
+    },
+    {"id": 7, "name": "bounty-bait-never-merges", "fn": "bountyRepoProblem", "input": {"stars": 59, "createdAt": "2026-05-13T00:00:00Z", "closedPRs": [{"merged_at": null}]}, "today": "2026-12-23", "expected": "no recently merged pull requests", "assertions": ["UnsafeLabs/Bounty-Hunters: thousands of closed pull requests, none merged"]},
+    {"id": 8, "name": "bounty-abandoned-popular-repo", "fn": "bountyRepoProblem", "input": {"stars": 1574, "createdAt": "2022-08-31T00:00:00Z", "closedPRs": [{"merged_at": "2024-04-16T00:00:00Z"}]}, "today": "2026-12-23", "expected": "nothing merged in 90 days", "assertions": ["Stars do not make an abandoned repo worth listing"]},
+    {"id": 9, "name": "bounty-active-repo", "fn": "bountyRepoProblem", "input": {"stars": 214, "createdAt": "2020-02-29T00:00:00Z", "closedPRs": [{"merged_at": "2026-12-17T00:00:00Z"}]}, "today": "2026-12-23", "expected": null, "assertions": ["A repo that merges work is listed"]}
   ]
 }

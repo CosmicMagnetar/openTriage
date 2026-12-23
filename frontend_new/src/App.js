@@ -17,6 +17,8 @@ import "./App.css";
 // Lazy-load heavy components that are only needed post-login
 const AuthPage = lazy(() => import("./components/AuthPage"));
 const WorkspaceLayout = lazy(() => import("./components/workspace/WorkspaceLayout"));
+const PrivacyPage = lazy(() => import('./components/PrivacyPage'));
+const DataDeletionPage = lazy(() => import('./components/DataDeletionPage'));
 const PublicProfile = lazy(() => import('./components/PublicProfile'));
 
 /** The opening screen stays up at least this long, then fades out. */
@@ -140,6 +142,8 @@ function App() {
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<AuthPage />} />
               <Route path="/u/:login" element={<PublicProfile />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/data-deletion" element={<DataDeletionPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </AnimatedRoutes>
           </Suspense>
@@ -165,6 +169,8 @@ function App() {
             {/* One shell for both workspaces; role picks the nav and data. */}
             <Route path="/dashboard/*" element={<WorkspaceLayout />} />
             <Route path="/u/:login" element={<PublicProfile />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/data-deletion" element={<DataDeletionPage />} />
             {/* Catch all unauthorized routes - redirect to home */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </AnimatedRoutes>

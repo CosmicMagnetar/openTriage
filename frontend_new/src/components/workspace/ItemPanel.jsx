@@ -21,7 +21,7 @@ import { coAuthorTrailer, firstPrSteps, issueDrafts, prDrafts } from './drafts';
 import { ChangeCardBlock } from './repoContext';
 import {
   ACTION, AVAILABILITY, Baton, Block, Button, CHECKS, Dot, ErrorLine, Evidence, ExtLink, Input, RESPONSIVENESS, REVIEW,
-  SkeletonRows, Tag, Textarea, VERDICT, celebrate, timeAgo, waitingOnLabel,
+  SkeletonRows, Tag, Textarea, VERDICT, celebrate, timeAgo, actionText, waitingOnLabel,
 } from './ui';
 
 // ---------------------------------------------------------------------------
@@ -190,6 +190,7 @@ function ActionList({ actions, me }) {
     <ul className="space-y-3">
       {actions.map((a) => {
         const meta = ACTION[a.type] ?? { label: a.type, color: 'gray' };
+        const text = actionText(a, me);
         return (
           <li key={a.id}>
             <div className="flex flex-wrap items-center gap-2">
@@ -198,8 +199,8 @@ function ActionList({ actions, me }) {
                 {a.waitingDays >= 1 && <> · {Math.floor(a.waitingDays)}d</>}</span>
             </div>
             <Baton action={a} me={me} />
-            <p className="fs-12-5 text-[var(--text-2)] mt-1">{a.reason}</p>
-            <p className="fs-12-5 text-[var(--text)] mt-0.5">→ {a.suggestion}</p>
+            <p className="fs-12-5 text-[var(--text-2)] mt-1">{text.reason}</p>
+            <p className="fs-12-5 text-[var(--text)] mt-0.5">→ {text.suggestion}</p>
             <Evidence items={a.evidence} />
           </li>
         );
@@ -508,15 +509,15 @@ export function IssueDetail({ owner, repo, number, onClose, standalone = false }
                 state: { task: `Fix ${owner}/${repo}#${number} — ${v.issue.title}` },
               })}>Open in Workshop</Button>
             )}
-            <Block title={isMaintainer ? 'Status' : 'Can I pick this up?'}>
+            <Block title={isMaintainer ? 'Status' : v.mine.claimed ? 'Your claim' : 'Can I pick this up?'}>
               <div className="flex flex-wrap items-center gap-2">
                 <Tag color={avail.color}>{avail.label}</Tag>
-                <Tag color={verdict.color}>{verdict.label} · {v.pickup.score}</Tag>
+                {!v.mine.claimed && <Tag color={verdict.color}>{verdict.label} · {v.pickup.score}</Tag>}
                 {v.availability.contested && <Tag color="red">Contested</Tag>}
                 {resp && <Tag color={resp.color} title={v.responsiveness.summary}>{resp.label}</Tag>}
               </div>
-              <p className="fs-12-5 text-[var(--text-2)] mt-2">{v.availability.summary}</p>
-              {(v.pickup.reasons.length > 0 || v.pickup.warnings.length > 0) && (
+              {!v.mine.claimed && <p className="fs-12-5 text-[var(--text-2)] mt-2">{v.availability.summary}</p>}
+              {!v.mine.claimed && (v.pickup.reasons.length > 0 || v.pickup.warnings.length > 0) && (
                 <ul className="mt-1.5 space-y-0.5 fs-12">
                   {v.pickup.reasons.map((r) => <li key={r} className="text-[var(--muted)]"><span className="text-[var(--green)]">+</span> {r}</li>)}
                   {v.pickup.warnings.map((w) => <li key={w} className="text-[var(--muted)]"><span className="text-[var(--amber)]">!</span> {w}</li>)}

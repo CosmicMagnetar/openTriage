@@ -23,7 +23,7 @@ function CopyButton({ text, label = 'Copy' }) {
 }
 
 export function RepoContext({ owner, repo }) {
-  const q = useQuery(keys.context(owner, repo), (o) => workApi.repoContext(owner, repo, o), { staleMs: 60 * 60_000 });
+  const q = useQuery(keys.repoContext(owner, repo), (o) => workApi.repoContext(owner, repo, o), { staleMs: 60 * 60_000 });
   const [allFolders, setAllFolders] = useState(false);
   const d = q.data;
   if (q.error) return <div id="context"><ErrorLine message={q.error.message} onRetry={q.refresh} /></div>;
@@ -66,8 +66,8 @@ export function RepoContext({ owner, repo }) {
         <div className="grid md:grid-cols-2 md:gap-x-8">
           {d.map.commands.length > 0 && (
             <Block title="Build and test">
-              <ul className="space-y-1">{d.map.commands.map((c) => (
-                <li key={c.name + c.source} className="fs-12-5"><code className="mono">{c.name}</code> <span className="text-[var(--muted)]">· {c.source}</span></li>
+              <ul className="space-y-1">{d.map.commands.map((c, i) => (
+                <li key={`${c.name}-${c.source}-${i}`} className="fs-12-5"><code className="mono">{c.name}</code> <span className="text-[var(--muted)]">· {c.source}</span></li>
               ))}</ul>
             </Block>
           )}

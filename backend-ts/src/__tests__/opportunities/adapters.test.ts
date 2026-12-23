@@ -1,6 +1,6 @@
 import { gsocFromApi } from '@/lib/opportunities/adapters/gsoc';
 import { outreachyFromHtml } from '@/lib/opportunities/adapters/outreachy';
-import { bountiesToPrograms } from '@/lib/opportunities/adapters/bounties';
+import { bountiesToPrograms, bountyRepoProblem, type BountyRepo } from '@/lib/opportunities/adapters/bounties';
 import { parseHumanDate, addYears } from '@/lib/opportunities/dates';
 
 const ms = (name: string, d: string) => ({ name, datetime: `${d}T18:00:00Z`, label: name });
@@ -51,6 +51,7 @@ describe('outreachy', () => {
 });
 
 describe('bounties', () => {
+    const healthy: BountyRepo = { stars: 5000, createdAt: '2024-01-01T00:00:00Z', closedPRs: [{ merged_at: '2026-12-20T10:00:00Z' }, { merged_at: null }] };
     // Each issue gets its own URL, as on GitHub (the adapter dedupes by URL).
     const issue = (repo: string, title: string, labels: string[]) => ({ html_url: `https://github.com/${repo}/issues/${encodeURIComponent(title)}`, title, repository_url: `https://api.github.com/repos/${repo}`, labels: labels.map((name) => ({ name })), created_at: '2026-11-01' });
     it('groups per repo, drops low-star repos, reads amounts', () => {
@@ -58,10 +59,28 @@ describe('bounties', () => {
             issue('good/repo', 'Fix A', ['💎 Bounty', '$250']),
             issue('good/repo', 'Fix B', ['bounty']),
             issue('spam/repo', 'X', ['💎 Bounty']),
-        ], new Map([['good/repo', 5000], ['spam/repo', 3]]));
+        ], new Map([['good/repo', healthy], ['spam/repo', { ...healthy, stars: 3 }]]), '2026-12-23');
         expect(list).toHaveLength(1);
         expect(list[0]).toMatchObject({ kind: 'bounty', name: 'Bounties in good/repo', reward: '$250' });
-        expect(list[0].summary).toMatch(/^2 open paid issues/);
+        expect(list[0].summary).toMatch(/^2 open issues labelled as a bounty/);
+        expect(list[0].lastMergedAt).toBe('2026-12-20');
+    });
+    it('never promises payment when no amount is stated', () => {
+        const [p] = bountiesToPrograms([issue('good/repo', 'Fix B', ['bounty'])], new Map([['good/repo', healthy]]), '2026-12-23');
+        expect(p.reward).toBeNull();
+        expect(p.summary).not.toMatch(/paid on merge/i);
+    });
+    it('drops bait, abandoned and brand-new repos', () => {
+        const at = (r: Partial<BountyRepo>) => bountyRepoProblem({ ...healthy, ...r }, '2026-12-23');
+        expect(at({})).toBeNull();
+        // UnsafeLabs/Bounty-Hunters on 2026-12-23: 59 stars, 4,641 closed pull requests, none merged.
+        expect(at({ stars: 59, createdAt: '2026-05-13T00:00:00Z', closedPRs: Array(100).fill({ merged_at: null }) })).toBe('no recently merged pull requests');
+        // getdozer/dozer: 1,574 stars, last merge in April 2024.
+        expect(at({ closedPRs: [{ merged_at: '2024-04-16T00:00:00Z' }] })).toBe('nothing merged in 90 days');
+        expect(at({ createdAt: '2026-12-17T00:00:00Z' })).toBe('repo is newer than 90 days');
+        expect(at({ closedPRs: [{ merged_at: '2026-12-20T00:00:00Z' }, ...Array(99).fill({ merged_at: null })] })).toMatch(/closed unmerged/);
+        // Exactly 90 days ago still counts as active.
+        expect(at({ closedPRs: [{ merged_at: '2026-09-24T00:00:00Z' }] })).toBeNull();
     });
 });
 
