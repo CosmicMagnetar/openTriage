@@ -30,7 +30,8 @@ export default function PrivacyPage() {
           <li><strong>Vercel</strong> serves this website.</li>
           <li><strong>GitHub</strong> provides sign-in and the data you see.</li>
           <li><strong>Google Fonts</strong> serves the fonts, so Google receives your IP address.</li>
-          <li><strong>Your AI provider</strong> receives the repository content you ask it to analyse, only if you add your own key.</li>
+          <li><strong>Your AI provider</strong> receives the repository content you ask it to analyse, including source files, only if you add your own key. We keep the finished report for about a month so you can reopen it.</li>
+          <li><strong>Your coding harness, if you use Workshop chat:</strong> messages go between your browser and a helper on your computer, not through our server. The harness sends them, and the code it reads, to its own provider.</li>
         </List>
         <p>These services may keep their own technical logs, such as IP addresses.</p>
       </Section>
@@ -44,7 +45,7 @@ export default function PrivacyPage() {
       </Section>
 
       <Section title="How long we keep it">
-        <p>Until you delete your account. Copies of GitHub answers stop being used after about a day or two and are cleared from time to time.</p>
+        <p>Until you delete your account. Copies of GitHub answers stop being used after about a day or two, and AI reports after about a month. Both are cleared from time to time.</p>
       </Section>
 
       <Section title="Delete it or ask a question">

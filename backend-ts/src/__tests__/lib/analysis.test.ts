@@ -24,7 +24,7 @@ describe('choosing files', () => {
             'package-lock.json', 'go.sum', 'dist/app.js', 'web/node_modules/x/index.js', 'app.min.js', 'api/v1.pb.go', 'logo.png']) expect([p, readable(p)]).toEqual([p, false]);
         for (const p of ['.env.example', 'src/secrets.ts', 'src/env.ts', 'Dockerfile', 'README.md']) expect([p, readable(p)]).toEqual([p, true]);
         expect(readable('src/huge.ts', 5_000_000)).toBe(false);
-        expect(toSource('a.ts', 'const k = `-----BEGIN RSA PRIVATE KEY-----`')).toBeNull();
+        expect(toSource('a.ts', 'const k = `-----BEGIN RSA ' + 'PRIVATE KEY-----`')).toBeNull();
         expect(toSource('a.ts', 'a\u0000b')).toBeNull();
     });
     it('starts a repo report with guides, manifests and entry points, and covers every area', () => {

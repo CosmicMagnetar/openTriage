@@ -1,0 +1,36 @@
+---
+name: harness-chat
+description: Change Workshop chat with local coding harnesses (Claude Code, Codex, Gemini, OpenCode and others) or the downloadable helper behind it. Use when adding a harness, changing approvals, or changing how the page talks to the helper.
+---
+
+# Chat with a local coding harness
+
+## Where
+- `frontend_new/src/components/workspace/workshop.mjs`: the helper people download. One file, no dependencies. It starts the harness and speaks the Agent Client Protocol (ACP, JSON-RPC over stdin and stdout).
+- `frontend_new/src/lib/helper.js`: pairing, long polling and `transcript(events)`.
+- `HarnessChat.jsx` and `WorkshopPage.jsx`: the UI. Other pages open a chat with `state.task`, which fills the box but never sends.
+- `frontend_new/scripts/check-workshop.mjs` runs the helper against `fake-harness.mjs`.
+
+## Adding a harness
+Add one row to `HARNESSES`: id, name, the program that must be installed, the command that starts ACP, and a sign-in hint. Commands come from the [ACP registry](https://agentclientprotocol.com/registry). Pin the version of any adapter run through `npx`. Users can add their own with `--agent "name=command args"`.
+
+## Rules
+- **The browser never sends a command.** It picks a listed id.
+- **Only the terminal approves.** Starting a chat needs `yes`, edit mode needs another, and in edit mode anything other than an edit inside the project asks again.
+- **Set the mode explicitly.** The Claude and Codex adapters start in an automatic mode, not a read-only one.
+- **Read-only has two layers:** the harness's own mode, and the helper refusing permission requests. A harness can act without asking, so this is not a sandbox. Don't describe it as one.
+- Pick only `allow_once` options, never "always".
+- Keep loopback only, the exact origin and host checks, the random code and the size limits. Strip control characters before printing harness text in the terminal.
+- Bump `VERSION` in the helper and `HELPER_VERSION` in `helper.js` together when the protocol between them changes. Old downloads then get asked to update.
+
+## Traps
+- Modes arrive in one of two places: `modes` (Claude, Codex, Gemini) or a `mode` config option (OpenCode).
+- An adapter's first start downloads a package and can take over 20 seconds.
+- A default model may not be available on the user's plan. The model picker exists for that.
+- Stop the whole process group. Killing only `npx` leaves the harness running.
+
+## Verify
+```bash
+cd frontend_new && node --test scripts/check-workshop.mjs && npx vitest run
+```
+Then run one read-only chat with a real harness in a throwaway folder and confirm no file changed.
