@@ -9,7 +9,7 @@ jest.mock('@/lib/context/fetch', () => ({ buildRepoContext: jest.fn(async () => 
 
 import type { Octokit } from '@octokit/rest';
 import { callModel } from '@/lib/ai/callModel';
-import { runJob } from '@/lib/analysis/jobs';
+import { runJob, type Stage } from '@/lib/analysis/jobs';
 import { reportPrompt, pickPrompt, type Subject } from '@/lib/analysis/prompt';
 import { analyse } from '@/lib/analysis/run';
 import { rankFiles, readable, toSource } from '@/lib/analysis/select';
@@ -113,6 +113,8 @@ describe('a full run', () => {
     const target = { repo: 'me/app', sha: 'abc', version: '', title: '', body: '', description: null };
     const call = callModel as jest.Mock;
 
+    const report = JSON.stringify({ summary: 'S', sections: [{ title: 'Entry points', points: [{ text: 'Starts here', evidence: [{ path: 'src/index.ts', line: 1, quote: 'export function start() {' }] }] }] });
+
     it('reads only real files the model asks for, and never the secret one', async () => {
         call.mockReset()
             .mockResolvedValueOnce({ text: '{"files":["src/part59.ts",".env","../../etc/passwd","nope.ts"]}', model: 'm' })
@@ -125,6 +127,38 @@ describe('a full run', () => {
         expect(call).toHaveBeenCalledTimes(2);
         expect(call.mock.calls.map((c) => c[1].prompt).join()).not.toContain('TOKEN=abc');
         expect(r.report.sections[0].points[0].evidence[0].start).toBe(1);
+    });
+    it('reads the first files while the model is still choosing, and says what it is doing', async () => {
+        const order: string[] = [];
+        const slow = { git: { ...octokit.git, getBlob: async (q: { file_sha: string }) => { order.push('read'); return (octokit.git.getBlob as unknown as jest.Mock)(q); } } } as unknown as Octokit;
+        call.mockReset()
+            .mockImplementationOnce(async () => {
+                order.push('asked');
+                // Long enough for every first file, which would never arrive if reading waited for the answer.
+                while (order.filter((o) => o === 'read').length < 16) await new Promise((done) => setTimeout(done, 1));
+                order.push('answered');
+                return { text: '{}', model: 'm' };
+            })
+            .mockResolvedValueOnce({ text: report, model: 'm' });
+        const stages: string[] = [];
+        await analyse(slow, key, 'me', 'repo', null, target, { progress: (s) => stages.push(s) });
+        expect(order.indexOf('answered')).toBe(17);
+        expect(stages).toEqual(['finding', 'choosing', 'reading', 'writing']);
+        expect(call.mock.calls.map((c) => c[1].effort)).toEqual(['low', undefined]);
+    });
+    it('a quick report is one request about less code', async () => {
+        const big: Record<string, string> = { ...source, 'src/index.ts': `export function start() {\n${'  listen(3000);\n'.repeat(4000)}}` };
+        const large = { git: { ...octokit.git, getBlob: async ({ file_sha }: { file_sha: string }) => ({ data: { content: Buffer.from(big[file_sha]).toString('base64') } }) } } as unknown as Octokit;
+        call.mockReset().mockResolvedValueOnce({ text: report, model: 'm' });
+        const stages: string[] = [];
+        const r = await analyse(large, key, 'me', 'repo', null, target, { quick: true, progress: (s) => stages.push(s) });
+        expect(call).toHaveBeenCalledTimes(1);
+        expect(call.mock.calls[0][1]).toMatchObject({ effort: 'low', maxTokens: 16000 });
+        expect(call.mock.calls[0][1].prompt).toContain('This is a quick report');
+        expect(r.quick).toBe(true);
+        expect(r.coverage.files).toHaveLength(16);
+        expect(r.coverage.files.find((f) => f.path === 'src/index.ts')!.clipped).toBe(true);
+        expect(stages).toEqual(['finding', 'reading', 'writing']);
     });
     it('still works when the file list is unusable, and fails clearly when the report is', async () => {
         call.mockReset().mockResolvedValueOnce({ text: 'sorry', model: 'm' }).mockResolvedValueOnce({ text: 'sorry', model: 'm' });
@@ -141,17 +175,31 @@ describe('long runs', () => {
     it('joins a run instead of paying twice, one at a time per person', async () => {
         let finish!: (v: string) => void;
         const run = jest.fn(() => new Promise<string>((done) => { finish = done; }));
-        expect(await runJob('u1', 'a', run, 5)).toEqual({ state: 'working' });
-        expect(await runJob('u1', 'a', run, 5)).toEqual({ state: 'working' });
+        expect(await runJob('u1', 'a', run, 5)).toEqual({ state: 'working', stage: null });
+        expect(await runJob('u1', 'a', run, 5)).toEqual({ state: 'working', stage: null });
         expect(await runJob('u1', 'b', run, 5)).toEqual({ state: 'busy' });
         expect(run).toHaveBeenCalledTimes(1);
         finish('report');
         expect(await runJob('u1', 'a', null, 50)).toEqual({ state: 'done', value: 'report' });
         expect(await runJob('u1', 'a', null, 5)).toEqual({ state: 'none' });
     });
+    it('sends a new stage at once, and each one only once', async () => {
+        let progress!: (s: Stage) => void, finish!: (v: string) => void;
+        const run = (p: typeof progress) => { progress = p; p('finding'); return new Promise<string>((done) => { finish = done; }); };
+        expect(await runJob('u3', 'd', run, 5000, '')).toEqual({ state: 'working', stage: 'finding' });
+        const next = runJob('u3', 'd', null, 5000, 'finding');
+        setTimeout(() => progress('writing'), 5);
+        expect(await next).toEqual({ state: 'working', stage: 'writing' });
+        expect(await runJob('u3', 'd', null, 5, 'writing')).toEqual({ state: 'working', stage: 'writing' });
+        // A page from before this change sends no stage and is only told about the result.
+        const old = runJob('u3', 'd', null, 5000);
+        progress('reading');
+        finish('report');
+        expect(await old).toEqual({ state: 'done', value: 'report' });
+    });
     it('keeps an error for the page that asks later', async () => {
         const failing = () => new Promise<string>((_, no) => { setTimeout(() => no(new Error('declined')), 10); });
-        expect(await runJob('u2', 'c', failing, 1)).toEqual({ state: 'working' });
+        expect(await runJob('u2', 'c', failing, 1)).toEqual({ state: 'working', stage: null });
         await new Promise((done) => setTimeout(done, 30));
         await expect(runJob('u2', 'c', null, 5)).rejects.toThrow('declined');
     });

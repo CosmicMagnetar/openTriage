@@ -105,7 +105,7 @@ const SHAPE: Record<Kind, string> = {
 };
 
 /** Step 2: the report itself. */
-export function reportPrompt(s: Subject, files: SourceFile[], id = newBoundary()): string {
+export function reportPrompt(s: Subject, files: SourceFile[], id = newBoundary(), quick = false): string {
     const source = files.map((f) => block("file", `path="${f.path.replace(/["\n<>]/g, "")}"`,
         f.lines.map((l, i) => `${i + 1}| ${l}`).join("\n") + (f.clipped ? "\n[the rest of this file is not shown]" : ""), id));
     const patches = (s.patches ?? []).map((p) => block("diff", `path="${p.path.replace(/["\n<>]/g, "")}" status="${p.status}"`, p.patch, id));
@@ -116,7 +116,9 @@ ${[...source, ...patches].join("\n\n")}
 Write ${TASK[s.kind]}.
 
 "summary": 2 to 4 sentences with the most important things to know.
-${SHAPE[s.kind]}
+${SHAPE[s.kind]}${quick ? `
+
+This is a quick report from a small part of the code. Give at most 2 points per section, 3 findings, 5 steps, 3 tests and 3 questions, and pick the ones that matter most. Put anything the files shown don't settle in "questions".` : ""}
 
 Evidence: every point and finding needs at least one item with the "path" of a file shown above, its "line" number, and a "quote" copied exactly from that place without the line number. One to three lines is enough. Quote file contents, not the diff. Claims whose quote is not in the file are deleted automatically.
 Severity "high" means data loss, a security hole or a broken main feature. "confidence" is how sure you are after looking for a reason you could be wrong. Return an empty "findings" list if you find no real problem.

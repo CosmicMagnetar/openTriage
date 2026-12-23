@@ -11,6 +11,9 @@ export const MORE_FILES = 24;
 /** Characters of source per file and per report. */
 export const FILE_CHARS = 24_000;
 export const TOTAL_CHARS = 240_000;
+/** A quick report reads the first files only, less of each, in one request. */
+export const QUICK_FILE_CHARS = 10_000;
+export const QUICK_CHARS = 80_000;
 const MAX_BYTES = 400_000;
 
 const SECRET = /(^|\/)(\.env(\.[^/]*)?|\.npmrc|\.pypirc|\.netrc|\.htpasswd|id_(rsa|dsa|ecdsa|ed25519)[^/]*|[^/]*(credentials?|secrets?)\.(json|ya?ml|toml|ini|txt|env)|[^/]*\.(pem|key|p12|pfx|jks|keystore|kdbx|tfstate|tfvars))$/i;

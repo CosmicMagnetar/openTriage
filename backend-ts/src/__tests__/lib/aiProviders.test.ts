@@ -133,6 +133,11 @@ describe('requests per provider', () => {
         await expect(callModel(key(provider), input)).resolves.toEqual({ text: 'hi', model });
         expect(mockPost).toHaveBeenCalledWith(url, { Authorization: 'Bearer the-key' }, expect.objectContaining({ model, [limit]: 100 }), expect.anything());
     });
+    it('asks for low effort only where every model accepts it', async () => {
+        mockPost.mockResolvedValue(chat('hi'));
+        for (const p of ['gemini', 'groq', 'openrouter', 'deepseek'] as const) await callModel(key(p), { ...input, effort: 'low' });
+        expect(mockPost.mock.calls.map((c) => c[2].reasoning_effort)).toEqual(['low', undefined, undefined, undefined]);
+    });
     it('custom address, OpenAI format', async () => {
         mockPost.mockResolvedValue(chat('hi'));
         await callModel(key('custom', { model: 'm', baseUrl: 'https://ai.example/v1', format: 'openai' }), input);

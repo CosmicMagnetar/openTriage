@@ -32,15 +32,25 @@ const SEVERITY = { high: 'red', medium: 'amber', low: 'gray' };
 
 const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
+/** What the server is doing, in the order it happens. */
+const STAGE = {
+  finding: 'Finding the relevant files…',
+  choosing: 'Reading the main files while the AI picks which others it needs…',
+  reading: 'Reading the source…',
+  writing: 'Writing the report. This is the longest step.',
+};
+
 /** Ask for a report and keep checking until it is ready. Checking never starts a second run. */
-export async function runAnalysis(job, stopped = () => false, wait = pause) {
-  let result = await workApi.analysis(job);
+export async function runAnalysis(job, stopped = () => false, wait = pause, onStage = () => {}) {
+  let result = await workApi.analysis({ ...job, seen: '' });
   let misses = 0;
   while (result.working && !stopped()) {
-    await wait(2000);
+    if (result.stage) onStage(result.stage);
+    // Short: the server holds each check until something changes.
+    await wait(500);
     if (stopped()) break;
     try {
-      result = await workApi.analysis({ ...job, fresh: undefined, check: true });
+      result = await workApi.analysis({ ...job, fresh: undefined, check: true, seen: result.stage ?? '' });
       misses = 0;
     } catch (e) {
       // A dropped connection is worth another try; an answer from the server is not.
@@ -139,6 +149,7 @@ export default function DeepAnalysis({ owner, repo, kind, number }) {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [stage, setStage] = useState('');
   const gone = useRef(false);
   useEffect(() => {
     gone.current = false;
@@ -148,17 +159,19 @@ export default function DeepAnalysis({ owner, repo, kind, number }) {
   const copy = COPY[kind];
   const ref = kind === 'repo' ? `${owner}/${repo}` : `${owner}/${repo}#${number}`;
   const url = `https://github.com/${owner}/${repo}/${kind === 'pr' ? 'pull' : 'issues'}/${number}`;
-  const run = async (fresh) => {
+  const run = async ({ fresh = false, quick = false } = {}) => {
     setBusy(true);
+    setStage('');
     setError('');
     try {
-      const result = await runAnalysis({ repo: `${owner}/${repo}`, kind, number, fresh }, () => gone.current);
+      const result = await runAnalysis({ repo: `${owner}/${repo}`, kind, number, fresh, quick }, () => gone.current, undefined, (s) => { if (!gone.current) setStage(s); });
       if (!gone.current && result.report) setData(result);
     } catch (e) {
       if (!gone.current) setError(e.message);
     }
     if (!gone.current) setBusy(false);
   };
+  const progress = `${STAGE[stage] ?? 'Starting…'} You can leave this page and come back.`;
   const local = <Button onClick={() => navigate('/dashboard/workshop', { state: { task: copy.task(ref, url) } })}>Analyse with my harness</Button>;
 
   return (
@@ -167,12 +180,13 @@ export default function DeepAnalysis({ owner, repo, kind, number }) {
         <>
           <p className="fs-13 text-[var(--text-2)] mb-2.5">{copy.about} Reads the source, and links each finding to the code behind it.</p>
           <div className="flex flex-wrap items-center gap-2">
-            {key.data?.set && <Button variant="primary" onClick={() => run(false)} disabled={busy}><Sparkles className="w-3.5 h-3.5" /> {busy ? 'Reading the code…' : copy.run}</Button>}
+            {key.data?.set && <Button variant="primary" onClick={() => run()} disabled={busy}><Sparkles className="w-3.5 h-3.5" /> {busy ? 'Working…' : copy.run}</Button>}
+            {key.data?.set && !busy && <Button onClick={() => run({ quick: true })}>Quick report</Button>}
             {local}
           </div>
           <p role="status" className="fs-12 text-[var(--muted)] mt-2">
-            {busy ? 'This can take a few minutes. You can leave this page and come back.' : key.data?.set
-              ? `Sends up to 40 source files to ${providerName(key.data)} in at most 2 requests on your key. The result is saved for this version.`
+            {busy ? progress : key.data?.set
+              ? `Sends source files to ${providerName(key.data)} on your key: up to 40 files in at most 2 requests, or 16 shortened files in 1 request for a quick report. The result is saved for this version.`
               : <>To run it here, add your own AI key in <button onClick={() => navigate('/dashboard/settings#ai')} className="text-[var(--link)] hover:underline">Settings</button>. Your harness needs no key here.</>}
           </p>
         </>
@@ -181,8 +195,10 @@ export default function DeepAnalysis({ owner, repo, kind, number }) {
         <>
           <ReportView data={data} />
           <div className="flex flex-wrap items-center gap-2 mt-4">
-            <Button size="sm" onClick={() => run(true)} disabled={busy}>{busy ? 'Reading the code…' : 'Run again'}</Button>
-            <span className="fs-12 text-[var(--muted)]">By {data.model}. AI can be wrong, so check the linked code before acting.</span>
+            {data.quick && <Button size="sm" variant="primary" onClick={() => run()} disabled={busy}>Run the full report</Button>}
+            <Button size="sm" onClick={() => run({ fresh: true, quick: data.quick })} disabled={busy}>{busy ? 'Working…' : 'Run again'}</Button>
+            {busy && <span role="status" className="fs-12 text-[var(--muted)]">{progress}</span>}
+            <span className="fs-12 text-[var(--muted)]">{data.quick ? 'Quick report from a small part of the code, by' : 'By'} {data.model}. AI can be wrong, so check the linked code before acting.</span>
           </div>
         </>
       )}
