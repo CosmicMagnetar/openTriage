@@ -46,7 +46,7 @@ function writeChosenWorkspace(userId, role) {
 
 /** Forget everything OpenTriage saved in this browser. Other apps on the same origin (localhost) are left alone. */
 export function clearDeviceData() {
-  const ours = /^(ot[:_]|opentriage_|token$|tokenTimestamp$|ably-auth$|realtimeToken$)/;
+  const ours = /^(ot[:._]|opentriage_|token$|tokenTimestamp$|ably-auth$|realtimeToken$)/;
   for (const store of [localStorage, sessionStorage]) {
     for (const key of Array.from({ length: store.length }, (_, i) => store.key(i))) {
       if (key && ours.test(key)) store.removeItem(key);
