@@ -488,7 +488,7 @@ function ShareSheet({ onClose, ...card }) {
 // ---------------------------------------------------------------------------
 
 export default function ProfilePage() {
-  const { user } = useAuthStore();
+  const { user, role } = useAuthStore();
   const profile = usePrefs((s) => s.profile);
   const login = user?.username;
   useProfileSync(profile);
@@ -617,6 +617,12 @@ export default function ProfilePage() {
                 </div>
               )}
             </Card>
+
+            {role !== 'MAINTAINER' && (
+              <button onClick={() => navigate('/dashboard/learning')} className="block fs-13 text-[var(--link)] hover:underline">
+                Look back at what reviewers asked for and what you learned →
+              </button>
+            )}
 
             <Segments value={tab} onChange={setTab} options={[
               { value: 'badges', label: 'Your badges', count: earned.length },

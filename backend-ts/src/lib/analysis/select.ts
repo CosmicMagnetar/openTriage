@@ -35,6 +35,8 @@ export function readable(path: string, size = 0): boolean {
     return CODE.test(path) || TEXT.test(path);
 }
 
+/** Lockfiles, build output and vendored code: nobody wrote these by hand. */
+export const isGenerated = (path: string) => VENDORED.test(path) || GENERATED.test(path);
 export const isTest = (path: string) => TEST.test(path);
 const stem = (path: string) => path.split("/").pop()!.replace(/\.[^.]+$/, "").replace(/([._-](test|spec)|_test)$/i, "").replace(/^test_/i, "").toLowerCase();
 

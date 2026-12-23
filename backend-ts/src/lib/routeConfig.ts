@@ -42,6 +42,7 @@ export const authenticatedRoutes: string[] = [
     '/api/repo-lens',
     '/api/next-actions',
     '/api/journey',
+    '/api/learning',
     '/api/profile',
     '/api/sync',  // Both maintainers and contributors can sync
 ];
