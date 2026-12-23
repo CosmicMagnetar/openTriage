@@ -34,7 +34,7 @@ For a production build run `npm run build` in each application. Serve `frontend_
 
 ### Release order
 
-1. Stage the API with `backend-ts/scripts/prepare-space.sh <new-folder>`, review it, then commit and push from that folder. Wait for `/api/health` to report healthy. Within an hour the first sync refreshes bounties and encrypts GitHub tokens saved by earlier releases.
+1. Stage the API with `backend-ts/scripts/prepare-space.sh <new-folder>`, review it, then commit and push from that folder. Wait for `/api/health` to report healthy. GitHub tokens saved by earlier releases are encrypted shortly after the server starts. Opportunities, including bounties, sync at most once every 24 hours. The server checks hourly, and a deploy does not trigger an early sync, so new bounty rules can take up to about 25 hours to show. `GET /api/programs` returns the last sync time as `sync.lastCheckedAt`.
 2. Merge to `main`. Vercel publishes the frontend from there.
 3. Run the [deployment checks](.github/workflows/smoke.yml), then sign in once.
 
