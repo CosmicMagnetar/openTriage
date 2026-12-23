@@ -4,7 +4,26 @@
  * Provides functions to interact with GitHub API using Octokit
  */
 
-import { Octokit } from "@octokit/rest";
+import { Octokit, type RestEndpointMethodTypes } from "@octokit/rest";
+
+type SearchItem = RestEndpointMethodTypes["search"]["issuesAndPullRequests"]["response"]["data"]["items"][number];
+type UserRepository = RestEndpointMethodTypes["repos"]["listForUser"]["response"]["data"][number];
+
+/** Shape of the query in fetchContributionStats. */
+interface ContributionStats {
+    user: {
+        contributionsCollection: {
+            contributionCalendar: { totalContributions: number };
+            totalIssueContributions: number;
+            totalPullRequestContributions: number;
+            totalPullRequestReviewContributions: number;
+            totalRepositoryContributions: number;
+        };
+        repositories: { totalCount: number };
+        pullRequests: { totalCount: number; nodes: { state: string; merged: boolean }[] };
+        issues: { totalCount: number; nodes: { state: string }[] };
+    } | null;
+}
 
 /** Octokit with ETag caching and rate-budget tracking (see lib/github/octokit.ts). */
 export { createGitHubClient } from "@/lib/github/octokit";
@@ -16,8 +35,8 @@ export async function fetchUserContributions(octokit: Octokit, username: string)
     try {
         // Note: GitHub Search API has a max of 1000 results total
         // We fetch all available results by using pagination
-        const allIssues: any[] = [];
-        const allPRs: any[] = [];
+        const allIssues: SearchItem[] = [];
+        const allPRs: SearchItem[] = [];
 
         // Fetch issues (not PRs) - get more than 100
         for (let page = 1; page <= 2; page++) {
@@ -206,7 +225,7 @@ export async function fetchContributionStats(octokit: Octokit, username: string)
             }
         `;
 
-        const result: any = await octokit.graphql(query, { username });
+        const result = await octokit.graphql<ContributionStats>(query, { username });
         return result;
     } catch (error) {
         console.error(`Error fetching contribution stats for ${username}:`, error);
@@ -219,7 +238,7 @@ export async function fetchContributionStats(octokit: Octokit, username: string)
  */
 export async function fetchAllUserRepositories(octokit: Octokit, username: string) {
     try {
-        const allRepos: any[] = [];
+        const allRepos: UserRepository[] = [];
         let page = 1;
         const perPage = 100;
 

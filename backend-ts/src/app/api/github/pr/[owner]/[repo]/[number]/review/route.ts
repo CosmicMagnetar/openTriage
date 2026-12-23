@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { Octokit } from "@octokit/rest";
+import { errorMessage, errorStatus } from "@/lib/errors";
 
 interface ReviewComment {
     path: string;
@@ -95,21 +96,21 @@ export async function POST(
             commentsSubmitted: formattedComments.length,
         });
 
-    } catch (error: any) {
+    } catch (error) {
         console.error("PR review submit error:", error);
         
-        if (error.status === 404) {
+        if (errorStatus(error) === 404) {
             return NextResponse.json({ error: "PR not found" }, { status: 404 });
         }
 
-        if (error.status === 422) {
+        if (errorStatus(error) === 422) {
             return NextResponse.json({ 
                 error: "Invalid review - comments may reference invalid lines" 
             }, { status: 422 });
         }
         
         return NextResponse.json({ 
-            error: error.message || "Failed to submit review" 
+            error: errorMessage(error) || "Failed to submit review" 
         }, { status: 500 });
     }
 }

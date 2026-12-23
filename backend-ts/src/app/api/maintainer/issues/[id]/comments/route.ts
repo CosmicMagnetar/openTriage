@@ -11,6 +11,7 @@ import { createGitHubClient, fetchIssueComments } from "@/lib/github-client";
 import { db } from "@/db";
 import { issues } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { errorStatus } from "@/lib/errors";
 
 export async function GET(
     request: NextRequest,
@@ -57,16 +58,16 @@ export async function GET(
 
         return NextResponse.json({ comments });
 
-    } catch (error: any) {
+    } catch (error) {
         console.error("GET /api/maintainer/issues/:id/comments error:", error);
 
-        if (error?.status === 404) {
+        if (errorStatus(error) === 404) {
             return NextResponse.json({
                 error: "Issue not found on GitHub"
             }, { status: 404 });
         }
 
-        if (error?.status === 403) {
+        if (errorStatus(error) === 403) {
             return NextResponse.json({
                 error: "GitHub API rate limit exceeded"
             }, { status: 429 });

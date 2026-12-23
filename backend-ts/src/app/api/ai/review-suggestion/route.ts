@@ -92,7 +92,7 @@ Provide a single review comment:`;
 
         return NextResponse.json({ suggestion });
 
-    } catch (error: any) {
+    } catch (error) {
         console.error("AI review suggestion error:", error);
         return NextResponse.json({ 
             suggestion: "Consider checking for potential issues, edge cases, and code clarity.",

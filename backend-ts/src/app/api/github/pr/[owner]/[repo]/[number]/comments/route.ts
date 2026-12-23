@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { Octokit } from "@octokit/rest";
+import { errorStatus } from "@/lib/errors";
 
 export async function GET(
     request: NextRequest,
@@ -87,10 +88,10 @@ export async function GET(
             issueComments: formattedIssueComments,
         });
 
-    } catch (error: any) {
+    } catch (error) {
         console.error("PR comments fetch error:", error);
         
-        if (error.status === 404) {
+        if (errorStatus(error) === 404) {
             return NextResponse.json({ error: "PR not found" }, { status: 404 });
         }
         

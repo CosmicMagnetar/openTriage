@@ -11,6 +11,7 @@ import { db } from "@/db";
 import { issues } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getUserRepositories } from "@/lib/db/queries/users";
+import { errorMessage, errorStack } from "@/lib/errors";
 
 // Define columns to select (excludes bodySummary which doesn't exist in DB yet)
 const issueColumns = {
@@ -80,20 +81,20 @@ export async function GET(request: NextRequest) {
                 repositoriesContributed: uniqueRepos.size,
                 repositories: Array.from(uniqueRepos),
             });
-        } catch (dbError: any) {
+        } catch (dbError) {
             console.error("[Dashboard Summary] Database error:", dbError);
-            console.error("[Dashboard Summary] Error message:", dbError?.message);
+            console.error("[Dashboard Summary] Error message:", errorMessage(dbError));
             throw dbError;
         }
 
-    } catch (error: any) {
+    } catch (error) {
         console.error("[Dashboard Summary] Error:", error);
-        console.error("[Dashboard Summary] Error message:", error?.message);
-        console.error("[Dashboard Summary] Error stack:", error?.stack);
+        console.error("[Dashboard Summary] Error message:", errorMessage(error));
+        console.error("[Dashboard Summary] Error stack:", errorStack(error));
 
         return NextResponse.json({
             error: "Failed to fetch dashboard data",
-            details: error?.message || "Internal server error"
+            details: errorMessage(error) || "Internal server error"
         }, { status: 500 });
     }
 }

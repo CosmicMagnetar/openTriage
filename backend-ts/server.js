@@ -6,14 +6,6 @@
  * work unchanged — Socket.io upgrades only on the /socket.io path.
  */
 
-const { createServer } = require("http");
-const { parse } = require("url");
-const next = require("next");
-const { Server: SocketIO } = require("socket.io");
-const jwt = require("jsonwebtoken");
-const { bindSessionRooms } = require("./session-room");
-const crypto = require("crypto");
-
 const REPO_RE = /^[\w.-]+\/[\w.-]+$/;
 const MAX_WATCHED = 100;
 
@@ -21,10 +13,19 @@ const dev = process.env.NODE_ENV !== "production";
 const hostname = process.env.HOSTNAME || "0.0.0.0";
 const port = parseInt(process.env.PORT || "3001", 10);
 
-const app = next({ dev, hostname, port });
-const handle = app.getRequestHandler();
+async function start() {
+  const { createServer } = await import("node:http");
+  const { parse } = await import("node:url");
+  const { default: next } = await import("next");
+  const { Server: SocketIO } = await import("socket.io");
+  const { default: jwt } = await import("jsonwebtoken");
+  const { bindSessionRooms } = await import("./session-room.js");
+  const crypto = await import("node:crypto");
 
-app.prepare().then(() => {
+  const app = next({ dev, hostname, port });
+  const handle = app.getRequestHandler();
+  await app.prepare();
+
   const httpServer = createServer((req, res) => {
     const parsedUrl = parse(req.url, true);
     handle(req, res, parsedUrl);
@@ -107,4 +108,6 @@ app.prepare().then(() => {
     console.log(`> Server ready on http://${hostname}:${port}`);
     console.log(`> Socket.io attached on the same port`);
   });
-});
+}
+
+start();

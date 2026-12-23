@@ -11,6 +11,7 @@ import { createGitHubClient, createIssueComment } from "@/lib/github-client";
 import { db } from "@/db";
 import { issues } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { errorMessage, errorStatus } from "@/lib/errors";
 
 export async function POST(request: NextRequest) {
     try {
@@ -76,16 +77,16 @@ export async function POST(request: NextRequest) {
             commentUrl: comment.html_url,
         });
 
-    } catch (error: any) {
+    } catch (error) {
         console.error("POST /api/maintainer/action/reply error:", error);
 
-        if (error?.status === 404) {
+        if (errorStatus(error) === 404) {
             return NextResponse.json({
                 error: "Issue not found on GitHub"
             }, { status: 404 });
         }
 
-        if (error?.status === 403) {
+        if (errorStatus(error) === 403) {
             return NextResponse.json({
                 error: "GitHub API rate limit exceeded or insufficient permissions"
             }, { status: 429 });
@@ -93,7 +94,7 @@ export async function POST(request: NextRequest) {
 
         return NextResponse.json({
             error: "Failed to post comment to GitHub",
-            detail: error.message
+            detail: errorMessage(error)
         }, { status: 500 });
     }
 }

@@ -15,6 +15,7 @@ import { v4 as uuidv4 } from "uuid";
 import { heuristicTriage } from "@/lib/coordination/triage";
 import { GitHubIssue, AuthorAssociation } from "@/lib/types/github";
 import { publishIssueCreated, publishIssueUpdated, publishIssueDeleted, publishSyncComplete, isAblyConfigured } from "@/lib/ably-client";
+import { errorStatus } from "@/lib/errors";
 
 // Sync interval: 5 minutes
 export const SYNC_INTERVAL_MS = 300000;
@@ -168,9 +169,9 @@ async function syncRepository(
                 });
                 openItems = [...openItems, ...(remainingItems as GitHubIssue[])];
             }
-        } catch (error: any) {
+        } catch (error) {
             // Check for 304 Not Modified
-            if (error.status === 304) {
+            if (errorStatus(error) === 304) {
                 console.log(`[Sync] ${repoName}: No changes (304 Not Modified)`);
                 // Update last synced timestamp even for 304
                 await db.update(repositories)
@@ -730,8 +731,8 @@ export async function reconcileSingleIssue(
             });
             githubIssue = response.data as GitHubIssue;
             githubState = githubIssue.state as 'open' | 'closed';
-        } catch (error: any) {
-            if (error.status === 404) {
+        } catch (error) {
+            if (errorStatus(error) === 404) {
                 githubState = 'not_found';
             } else {
                 throw error;

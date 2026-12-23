@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { Octokit } from "@octokit/rest";
+import { errorStatus } from "@/lib/errors";
 
 export async function GET(
     request: NextRequest,
@@ -56,8 +57,8 @@ export async function GET(
                 created_at: githubUser.created_at,
                 html_url: githubUser.html_url,
             });
-        } catch (githubError: any) {
-            if (githubError.status === 404) {
+        } catch (githubError) {
+            if (errorStatus(githubError) === 404) {
                 return NextResponse.json({ error: "GitHub user not found" }, { status: 404 });
             }
             throw githubError;

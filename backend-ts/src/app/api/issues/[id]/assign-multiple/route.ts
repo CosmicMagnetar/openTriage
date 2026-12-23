@@ -11,6 +11,7 @@ import { createGitHubClient, addIssueAssignees } from "@/lib/github-client";
 import { db } from "@/db";
 import { issues } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { errorMessage, errorStatus } from "@/lib/errors";
 
 export async function POST(
     request: NextRequest,
@@ -78,25 +79,25 @@ export async function POST(
             message: `Successfully assigned ${assignees.length} contributor(s) to ${isPR ? 'PR' : 'Issue'} #${issueNumber}`
         });
 
-    } catch (error: any) {
+    } catch (error) {
         console.error("POST /api/issues/[id]/assign-multiple error:", error);
 
         // Handle specific GitHub API errors
-        if (error.status === 404) {
+        if (errorStatus(error) === 404) {
             return NextResponse.json({
                 error: "User(s) not found on GitHub",
                 message: `Could not find one or more GitHub users`
             }, { status: 404 });
         }
 
-        if (error.status === 422) {
+        if (errorStatus(error) === 422) {
             return NextResponse.json({
                 error: "Cannot assign user(s)",
-                message: error.message || "One or more users cannot be assigned to this issue"
+                message: errorMessage(error) || "One or more users cannot be assigned to this issue"
             }, { status: 422 });
         }
 
-        if (error.status === 403) {
+        if (errorStatus(error) === 403) {
             return NextResponse.json({
                 error: "Permission denied",
                 message: "You don't have permission to assign this issue"
@@ -105,7 +106,7 @@ export async function POST(
 
         return NextResponse.json({
             error: "Failed to assign contributors",
-            message: error.message || "An unexpected error occurred"
-        }, { status: error.status || 500 });
+            message: errorMessage(error) || "An unexpected error occurred"
+        }, { status: errorStatus(error) || 500 });
     }
 }
