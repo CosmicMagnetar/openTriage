@@ -8,7 +8,7 @@ import { eq, and, ne, desc, sql, count, max, inArray } from "drizzle-orm";
 // =============================================================================
 //
 // This is the most complex query in the original Python backend.
-// It uses a MongoDB aggregation pipeline to find unique repos where
+// It finds unique repos where
 // the user has contributed PRs but is NOT the owner.
 //
 // Original Python aggregation pipeline (from routes/repository.py):
@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
 
         const ownRepoIds = ownRepos.map(r => r.id);
 
-        // Step 2: Aggregate PRs by repo - equivalent to MongoDB $group
+        // Step 2: Aggregate PRs by repo
         // SQL: SELECT repo_id, repo_name, COUNT(*) as pr_count, MAX(created_at) as last_pr_at
         //      FROM issues WHERE author_name = ? AND is_pr = 1 GROUP BY repo_id, repo_name, owner, repo
         const contributedRepos = await db
