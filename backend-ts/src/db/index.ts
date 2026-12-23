@@ -55,7 +55,7 @@ export async function syncReplica(): Promise<void> {
     const client = getClient();
     if ("sync" in client && typeof client.sync === "function") {
         console.log("[DB] Syncing replica with remote Turso database...");
-        await (client as any).sync();
+        await client.sync();
         console.log("[DB] ✅ Replica synced successfully");
     }
 }

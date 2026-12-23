@@ -16,6 +16,7 @@ import { issues, repositories } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { v4 as uuidv4 } from "uuid";
 import { AuthorAssociation } from "@/lib/types/github";
+import { errorStatus } from "@/lib/errors";
 
 export async function POST(request: NextRequest) {
     try {
@@ -41,8 +42,8 @@ export async function POST(request: NextRequest) {
         // Check if repo exists and is accessible
         try {
             await octokit.repos.get({ owner, repo });
-        } catch (error: any) {
-            if (error.status === 404) {
+        } catch (error) {
+            if (errorStatus(error) === 404) {
                 return NextResponse.json({ error: `Repository ${repoName} not found or not accessible` }, { status: 404 });
             }
             throw error;

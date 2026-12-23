@@ -10,6 +10,7 @@ import { db } from "@/db";
 import { issues, triageData, repositories } from "@/db/schema";
 import { eq, and, desc, asc, count, or, like, sql, inArray } from "drizzle-orm";
 import { v4 as uuidv4 } from "uuid";
+import { errorMessage, errorStack } from "@/lib/errors";
 
 // Define columns to select (excludes bodySummary which doesn't exist in DB yet)
 const issueColumns = {
@@ -333,10 +334,10 @@ export async function getIssuesWithTriage(filters: IssueFilters, page = 1, limit
             limit,
             totalPages,
         };
-    } catch (error: any) {
+    } catch (error) {
         console.error("[getIssuesWithTriage] Query failed:", error);
-        console.error("[getIssuesWithTriage] Error message:", error?.message);
-        console.error("[getIssuesWithTriage] Error stack:", error?.stack);
+        console.error("[getIssuesWithTriage] Error message:", errorMessage(error));
+        console.error("[getIssuesWithTriage] Error stack:", errorStack(error));
         throw error;
     }
 }

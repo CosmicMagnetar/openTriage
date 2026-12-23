@@ -14,6 +14,7 @@ import { v4 as uuidv4 } from "uuid";
 //   repos = await db.repositories.find({"userId": user['id']}, {"_id": 0}).to_list(1000)
 //
 import { getCurrentUser } from "@/lib/auth";
+import { errorStatus } from "@/lib/errors";
 
 // ...
 
@@ -135,7 +136,7 @@ export async function POST(request: NextRequest) {
 
         // If user has GitHub token, verify repo exists and fetch PRs
         let prsAdded = 0;
-        let repoId = generateId();
+        const repoId = generateId();
 
         if (user.githubAccessToken) {
             const octokit = new Octokit({ auth: user.githubAccessToken });
@@ -144,8 +145,8 @@ export async function POST(request: NextRequest) {
                 // Verify repo exists
                 const repoData = await octokit.repos.get({ owner, repo: repoName });
                 githubRepoId = repoData.data.id;
-            } catch (error: any) {
-                if (error.status === 404) {
+            } catch (error) {
+                if (errorStatus(error) === 404) {
                     return NextResponse.json(
                         { error: `Repository ${fullName} not found or not accessible` },
                         { status: 404 }

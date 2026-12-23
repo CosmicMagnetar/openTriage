@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { createIssue, getIssueByGithubId } from "@/lib/db/queries/issues";
+import { errorMessage } from "@/lib/errors";
 
 export async function POST(request: NextRequest) {
     try {
@@ -68,11 +69,11 @@ export async function POST(request: NextRequest) {
             total: issues.length,
         });
 
-    } catch (error: any) {
+    } catch (error) {
         console.error("POST /api/issues/save error:", error);
         return NextResponse.json({
             error: "Failed to save issues",
-            detail: error.message
+            detail: errorMessage(error)
         }, { status: 500 });
     }
 }

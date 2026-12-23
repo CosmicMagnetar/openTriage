@@ -24,7 +24,8 @@ export async function POST(request: NextRequest) {
         }
 
         const body = await request.json();
-        let { repoUrl, repoFullName } = body;
+        const { repoUrl } = body;
+        let { repoFullName } = body;
 
         // Parse repo from URL if provided
         if (repoUrl && !repoFullName) {
