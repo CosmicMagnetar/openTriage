@@ -84,7 +84,7 @@ export const workApi = {
   aiKey: () => get("/me/ai-key"),
   saveAiKey: (provider, apiKey, model) => send("put", "/me/ai-key", { provider, apiKey, model }),
   deleteAiKey: () => send("delete", "/me/ai-key"),
-  repoAnalysis: (repo, fresh = false) => send("post", "/ai/repo-analysis", { repo, fresh }),
+  analysis: (job) => send("post", "/ai/analysis", job),
   /** Repo context without AI: map, skills, score, starter AGENTS.md; Change card and test run for a PR. */
   repoContext: (owner, repo, o) => get(`/context/${enc(owner)}/${enc(repo)}`, fresh(o)),
   changeCard: (repo, number) => get("/context/change-card", { repo, number }),

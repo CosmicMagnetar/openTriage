@@ -161,7 +161,7 @@ export interface RepoMap {
     commands: Array<{ name: string; command: string; source: string }>;
 }
 
-function globToRegExp(glob: string): RegExp {
+export function globToRegExp(glob: string): RegExp {
     const g = glob.replace(/^\//, "").replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*/g, "§").replace(/\*/g, "[^/]*").replace(/§/g, ".*");
     return new RegExp(`^${g}(/|$)`);
 }

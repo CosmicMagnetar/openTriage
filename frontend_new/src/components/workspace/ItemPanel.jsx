@@ -19,6 +19,7 @@ import { fetchQuery, invalidate, useQuery } from '../../lib/query';
 import { isTypingTarget, useItemPanel } from './useWorkspace';
 import { coAuthorTrailer, firstPrSteps, issueDrafts, prDrafts } from './drafts';
 import { ChangeCardBlock } from './repoContext';
+import DeepAnalysis from './DeepAnalysis';
 import {
   ACTION, AVAILABILITY, Baton, Block, Button, CHECKS, Dot, ErrorLine, Evidence, ExtLink, Input, RESPONSIVENESS, REVIEW,
   SkeletonRows, Tag, Textarea, VERDICT, celebrate, timeAgo, actionText, waitingOnLabel,
@@ -545,6 +546,8 @@ export function IssueDetail({ owner, repo, number, onClose, standalone = false }
 
             <Conversation owner={owner} repo={repo} number={number} />
 
+            <DeepAnalysis key={`issue:${owner}/${repo}#${number}`} owner={owner} repo={repo} kind="issue" number={number} />
+
             {(v.related.possibleDuplicates.length > 0 || v.related.related.length > 0) && (
               <Block title={v.related.possibleDuplicates.length ? 'Possible duplicates' : 'Related'}>
                 <ul className="space-y-1">
@@ -721,6 +724,8 @@ export function PRDetail({ owner, repo, number, onClose }) {
             <Block title="Who acts next">
               <ActionList actions={d.actions} me={user?.username} />
             </Block>
+
+            <DeepAnalysis key={`pr:${owner}/${repo}#${number}`} owner={owner} repo={repo} kind="pr" number={number} />
 
             {role === 'MAINTAINER' && <ContributorBlock owner={owner} repo={repo} login={pr.author?.login} />}
 

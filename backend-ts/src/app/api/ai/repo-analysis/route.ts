@@ -1,8 +1,9 @@
 /**
  * POST /api/ai/repo-analysis { repo: "owner/name", fresh? }
  * Plain-language deep analysis of a repo with the user's own AI key, built on
- * the no-AI repo context. Cached per repo@commit: public repos are shared by
- * everyone (each version is analysed once), private repos per user.
+ * the no-AI repo context. Cached per user and repo@commit: the reader picks the
+ * model, so one person's answer is never shown to another.
+ * Replaced by /api/ai/analysis; kept for one release for pages already open.
  * No key → 412 { needsKey: true }.
  */
 import { NextRequest, NextResponse } from "next/server";
@@ -27,7 +28,7 @@ export async function POST(request: NextRequest) {
         const ctx = await buildRepoContext(g.octokit, owner, repo, g.user.username);
         const { data: head } = await g.octokit.repos.getBranch({ owner, repo, branch: ctx.defaultBranch });
         const sha = head.commit.sha.slice(0, 12);
-        const cacheKey = (ctx.private ? `ai:${g.user.username}:${ctx.repo}@${sha}` : `ai:${ctx.repo}@${sha}`).toLowerCase();
+        const cacheKey = `ai:${g.user.username}:${ctx.repo}@${sha}`.toLowerCase();
         const result = await cached(cacheKey, 7 * 24 * 60 * MINUTE, async () => {
             const [{ data: meta }, readme, tree] = await Promise.all([
                 g.octokit.repos.get({ owner, repo }),

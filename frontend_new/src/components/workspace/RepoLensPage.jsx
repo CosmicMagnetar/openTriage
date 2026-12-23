@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { BACKEND_URL } from '../../lib/config';
 import { Block, Button, Dot, Empty, ErrorLine, ExtLink, Input, Page, RESPONSIVENESS, SkeletonRows, Tag, timeAgo } from './ui';
 import { RepoContext } from './repoContext';
-import { AiRepoAnalysis } from './aiAnalysis';
+import DeepAnalysis from './DeepAnalysis';
 
 function RepoPicker({ initial = '' }) {
   const navigate = useNavigate();
@@ -118,7 +118,7 @@ export default function RepoLensPage() {
           <ReadmeBadge fullName={lens.repo.fullName} />
 
           <RepoContext owner={owner} repo={repo} />
-          <AiRepoAnalysis owner={owner} repo={repo} />
+          <DeepAnalysis key={`${owner}/${repo}`} owner={owner} repo={repo} kind="repo" />
 
           {lens.warnings.map((w) => (
             <p key={w} className="flex items-center gap-2 py-2 fs-12-5 text-[var(--text-2)] border-b border-[var(--line-soft)]">
