@@ -29,6 +29,26 @@ it('keeps checking without starting a second run', async () => {
   expect(calls.slice(1).every((c) => c.check === true && !c.fresh)).toBe(true);
 });
 
+it('shows each stage and tells the server which one it has', async () => {
+  workApi.analysis.mockResolvedValueOnce({ working: true, stage: 'choosing' }).mockResolvedValueOnce({ working: true, stage: 'writing' }).mockResolvedValueOnce(result);
+  const stages = [];
+  await runAnalysis({ kind: 'repo' }, undefined, now, (s) => stages.push(s));
+  expect(stages).toEqual(['choosing', 'writing']);
+  expect(workApi.analysis.mock.calls.map((c) => c[0].seen)).toEqual(['', 'choosing', 'writing']);
+});
+
+it('offers a quick report first and the full one after it', async () => {
+  workApi.aiKey.mockResolvedValue({ set: true, provider: 'gemini' });
+  workApi.analysis.mockResolvedValueOnce({ ...result, quick: true }).mockResolvedValueOnce(result);
+  render(<MemoryRouter><DeepAnalysis owner="me" repo="app" kind="pr" number={7} /></MemoryRouter>);
+  fireEvent.click(await screen.findByText('Quick report'));
+  expect(await screen.findByText(/Quick report from a small part of the code/)).toBeVisible();
+  expect(workApi.analysis.mock.calls[0][0]).toMatchObject({ quick: true, fresh: false });
+  fireEvent.click(screen.getByText('Run the full report'));
+  await vi.waitFor(() => expect(screen.queryByText('Run the full report')).toBeNull());
+  expect(workApi.analysis.mock.calls[1][0]).toMatchObject({ quick: false, fresh: false });
+});
+
 it('stops on an answer that is an error', async () => {
   workApi.analysis.mockResolvedValueOnce({ working: true }).mockRejectedValueOnce(new Error('That run was lost. Start it again.'));
   await expect(runAnalysis({ kind: 'repo' }, undefined, now)).rejects.toThrow('lost');

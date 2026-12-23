@@ -22,6 +22,8 @@ export interface CallInput {
     /** Claude only: the answer must match this JSON Schema. Others get the shape from the prompt. */
     schema?: Record<string, unknown>;
     timeoutMs?: number;
+    /** "low" for small jobs, where thinking longer only adds waiting. Claude and Gemini only; others keep their default. */
+    effort?: "low" | "medium";
 }
 
 async function anthropic(key: StoredKey, input: CallInput): Promise<string> {
@@ -34,7 +36,7 @@ async function anthropic(key: StoredKey, input: CallInput): Promise<string> {
             model: key.model || DEFAULT_MODEL.anthropic!,
             max_tokens: input.maxTokens ?? 16000,
             // Thinking is always on for Claude Opus 5.5; effort controls depth and cost (default would be medium too).
-            output_config: { effort: "medium", ...(input.schema ? { format: { type: "json_schema" as const, schema: input.schema } } : {}) },
+            output_config: { effort: input.effort ?? "medium", ...(input.schema ? { format: { type: "json_schema" as const, schema: input.schema } } : {}) },
             // On a safety decline, retry inside the same call on a fallback model chosen by refusal category.
             betas: ["server-side-fallback-2026-07-01"],
             fallbacks: "default",
@@ -92,6 +94,8 @@ async function chatCompletions(base: string, key: StoredKey, input: CallInput, m
     const j = (await post(`${base}/chat/completions`, { Authorization: `Bearer ${key.apiKey}` }, {
         model,
         [limit]: input.maxTokens ?? 16000,
+        // Other providers refuse this for models that don't reason.
+        ...(key.provider === "gemini" && input.effort ? { reasoning_effort: input.effort } : {}),
         messages: [{ role: "system", content: input.system }, { role: "user", content: input.prompt }],
     }, input.timeoutMs)) as { choices?: Array<{ message?: { content?: unknown }; finish_reason?: string }> } | null;
     const choice = j?.choices?.[0];

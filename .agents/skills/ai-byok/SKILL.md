@@ -16,11 +16,12 @@ description: Change the bring-your-own-key AI features (key storage, providers, 
   - `select.ts` ranks files without AI and skips secrets, lockfiles, binaries and generated files. It holds the file and character limits.
   - `prompt.ts` has the two prompts (pick more files, write the report) and their JSON schemas.
   - `verify.ts` finds each quote in the source that was read. Line numbers come from there, never from the model.
-  - `run.ts` does the reads and model calls. `jobs.ts` keeps one run per person.
+  - `run.ts` does the reads and model calls. The first files are read while the model picks the others. `quick` skips the picking: one request, 16 files, `QUICK_CHARS`.
+  - `jobs.ts` keeps one run per person and its `Stage`, which the page shows.
 - `lib/ai/text.ts`: `quoteUntrusted` and `firstJson`, shared by reports and Quick Fix.
 - Routes:
   - `GET/PUT/DELETE /api/me/ai-key` (never returns the key, only `last4`).
-  - `POST /api/ai/analysis` with `{repo, kind: "repo"|"issue"|"pr", number?, fresh?, check?}`. 200 report, 202 still working (ask again with `check`), 410 run lost, 412 no key, 429 another report is running.
+  - `POST /api/ai/analysis` with `{repo, kind: "repo"|"issue"|"pr", number?, quick?, fresh?, check?, seen?}`. 200 report, 202 `{working, stage}` (ask again with `check`, and `seen` set to the stage already shown, so a new stage is answered at once), 410 run lost, 412 no key, 429 another report is running.
 - To add a preset: `PROVIDERS`, `DEFAULT_MODEL` and `validKey` in `byok.ts`, `CHAT` in `callModel.ts`, `NAME` in the ai-key route, and `PROVIDERS` in `aiAnalysis.jsx` (name, default model, key link). Take the model name from the provider's own docs: names retire often.
 - UI: `DeepAnalysis.jsx` in Repo lens and in issue and PR panels. `AiKeySettings` (`aiAnalysis.jsx`) is in Settings `#ai`.
 
@@ -35,6 +36,8 @@ description: Change the bring-your-own-key AI features (key storage, providers, 
 - **Read the Claude API skill before changing Anthropic calls.** Model IDs, thinking/effort rules and fallbacks change between models: Opus 5.5 rejects disabled thinking and has default effort `medium`.
 
 ## Traps
+- **Set `effort: "low"` for small jobs** (picking files, quick reports). `callModel` sends it only to Claude and Gemini: other providers refuse it for models that don't reason.
+- A quick report and a full one are cached separately (`:quick`), so one never replaces the other.
 - **A report is about 60,000 tokens of source.** Groq's free plan allows 8,000 tokens a minute, so full reports fail there with 413. Gemini's free plan fits, but Google may use free-plan content to improve its products: keep that warning in Settings.
 - **Read `user_ai_keys` with `SELECT *`.** `base_url` and `format` are added on the first save after a deploy. Naming them earlier fails, and the key looks missing.
 - Gemini answers 400, not 401, for a bad key, so the 400 message mentions the key and the model.
