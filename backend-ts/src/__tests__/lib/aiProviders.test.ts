@@ -14,6 +14,7 @@ jest.mock('@/lib/ai/safeRequest', () => {
 });
 
 import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer, type Server } from 'node:https';
 import { lookup } from 'node:dns';
@@ -32,7 +33,7 @@ const mockPost = postJson as jest.Mock;
 const resolvesTo = (...ips: string[]) => (lookup as unknown as jest.Mock).mockImplementation((_h, _o, cb) =>
     cb(null, ips.map((address) => ({ address, family: address.includes(':') ? 6 : 4 }))));
 
-beforeAll(() => { process.env.AI_KEY_SECRET ??= 'only-for-tests'; });
+beforeAll(() => { process.env.AI_KEY_SECRET ??= randomBytes(16).toString('hex'); });
 beforeEach(() => { mockPost.mockReset(); run.mockReset().mockResolvedValue(undefined); (lookup as unknown as jest.Mock).mockReset(); });
 
 describe('addresses', () => {
@@ -43,7 +44,7 @@ describe('addresses', () => {
     it.each(['8.8.8.8', '172.32.0.1', '100.128.0.1', '2606:4700::1111', '2a00:1450:4001::1'])('allows %s', (ip) => {
         expect(isPublicAddress(ip)).toBe(true);
     });
-    it.each(['http://example.com/v1', 'ftp://example.com', 'example.com/v1', '', 'https://user:pw@example.com', 'https://example.com/v1?x=1', 'https://example.com/#a',
+    it.each(['http://example.com/v1', 'ftp://example.com', 'example.com/v1', '', 'https://user@example.com', 'https://example.com/v1?x=1', 'https://example.com/#a',
         'https://127.0.0.1/v1', 'https://2130706433/v1', 'https://0x7f.1/v1', 'https://[::1]/v1', 'https://[::ffff:10.0.0.1]/v1', `https://example.com/${'a'.repeat(300)}`])('will not save %s', (url) => {
         expect(() => cleanBaseUrl(url)).toThrow(BlockedAddress);
     });
