@@ -81,7 +81,7 @@ export const workApi = {
   feedback: (id, action, tags) => send("post", "/me/goals", { id, action, tags }),
   /** Your own AI key (encrypted on the server; never sent back) and the deep repo analysis it powers. */
   aiKey: () => get("/me/ai-key"),
-  saveAiKey: (provider, apiKey, model) => send("put", "/me/ai-key", { provider, apiKey, model }),
+  saveAiKey: (key) => send("put", "/me/ai-key", key),
   deleteAiKey: () => send("delete", "/me/ai-key"),
   analysis: (job) => send("post", "/ai/analysis", job),
   /** Repo context without AI: map, skills, score, starter AGENTS.md; Change card and test run for a PR. */
