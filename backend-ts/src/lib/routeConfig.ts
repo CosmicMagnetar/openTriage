@@ -26,7 +26,6 @@ export const publicRoutes: string[] = [
 // Routes that require MAINTAINER role
 export const maintainerOnlyRoutes: string[] = [
     '/api/maintainer',
-    '/api/repositories',
 ];
 
 // Routes that require CONTRIBUTOR role
@@ -39,8 +38,6 @@ export const authenticatedRoutes: string[] = [
     '/api/auth/me',
     '/api/auth/select-role',
     '/api/ai',
-    '/api/rag',
-    '/api/user',
     '/api/work',
     '/api/repo-lens',
     '/api/next-actions',

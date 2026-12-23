@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { loadKey } from "@/lib/ai/byok";
 import { callModel } from "@/lib/ai/callModel";
-import { quoteUntrusted } from "@/lib/ai/llm";
+import { quoteUntrusted } from "@/lib/ai/text";
 
 const recent = new Map<string, number>();
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });

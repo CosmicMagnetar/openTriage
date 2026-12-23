@@ -15,7 +15,7 @@ description: Change the bring-your-own-key AI features (key storage, providers, 
   - `prompt.ts` has the two prompts (pick more files, write the report) and their JSON schemas.
   - `verify.ts` finds each quote in the source that was read. Line numbers come from there, never from the model.
   - `run.ts` does the reads and model calls. `jobs.ts` keeps one run per person.
-- `lib/ai/repoAnalysis.ts` and `POST /api/ai/repo-analysis`: the old README-only version, kept for one release because the API deploys before the frontend. Remove both after that.
+- `lib/ai/text.ts`: `quoteUntrusted` and `firstJson`, shared by reports and Quick Fix.
 - Routes:
   - `GET/PUT/DELETE /api/me/ai-key` (never returns the key, only `last4`).
   - `POST /api/ai/analysis` with `{repo, kind: "repo"|"issue"|"pr", number?, fresh?, check?}`. 200 report, 202 still working (ask again with `check`), 410 run lost, 412 no key, 429 another report is running.
@@ -31,7 +31,8 @@ description: Change the bring-your-own-key AI features (key storage, providers, 
 
 ## Traps
 - The SDK is imported lazily inside `callModel`, so Jest and routes that never call Claude don't load it.
-- The old `components/settings/AISettingsPanel.jsx` stored keys in browser localStorage. It's no longer shown in Settings; don't revive it.
+- **There is no shared server key.** The old operator-funded path (`ALLOW_SPONSORED_AI`, `OPENROUTER_API_KEY`) and the Python AI engine are gone. Don't add a fallback key; ask for the user's own.
+- Don't store keys in browser localStorage. An old settings panel did.
 - **Never answer 401 for a rejected AI key.** The frontend signs the user out on any 401. Use 400.
 - **The default stays `claude-opus-5-5`.** Opus 5.6 needs 30-day data retention, which some users' organizations don't allow. Users can set another model.
 - **Split fake secrets in tests** (`'BEGIN RSA ' + 'PRIVATE KEY'`). `scripts/check-repository.mjs` fails CI on anything that looks like a real one.
