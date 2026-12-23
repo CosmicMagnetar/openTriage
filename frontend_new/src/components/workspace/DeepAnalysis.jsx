@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { workApi } from '../../services/workApi';
-import { useAiKey } from './aiAnalysis';
+import { providerName, useAiKey } from './aiAnalysis';
 import { Block, Button, ExtLink, Tag } from './ui';
 
 const COPY = {
@@ -172,7 +172,7 @@ export default function DeepAnalysis({ owner, repo, kind, number }) {
           </div>
           <p role="status" className="fs-12 text-[var(--muted)] mt-2">
             {busy ? 'This can take a few minutes. You can leave this page and come back.' : key.data?.set
-              ? `Sends up to 40 source files to ${key.data.provider} in at most 2 requests on your key. The result is saved for this version.`
+              ? `Sends up to 40 source files to ${providerName(key.data)} in at most 2 requests on your key. The result is saved for this version.`
               : <>To run it here, add your own AI key in <button onClick={() => navigate('/dashboard/settings#ai')} className="text-[var(--link)] hover:underline">Settings</button>. Your harness needs no key here.</>}
           </p>
         </>

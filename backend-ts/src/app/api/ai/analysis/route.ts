@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
         const ask = `${g.user.id}:${owner}/${repo}:${kind}:${number ?? ""}`.toLowerCase();
         const run = body.check === true ? null : async () => {
             const target = await resolveTarget(g.octokit, owner, repo, kind, number);
-            const saved = `ai2:${g.user.username}:${target.repo}@${target.sha}:${kind}${number ?? ""}:${target.version}:${key.provider}/${key.model ?? ""}`.toLowerCase();
+            const saved = `ai2:${g.user.username}:${target.repo}@${target.sha}:${kind}${number ?? ""}:${target.version}:${key.provider}/${key.model ?? ""}${key.baseUrl ? `@${key.format}:${key.baseUrl}` : ""}`.toLowerCase();
             return cached(saved, 30 * 24 * 60 * MINUTE, () => analyse(g.octokit, key, g.user.username, kind, number, target), body.fresh === true);
         };
         const result = await runJob(g.user.id, ask, run);
