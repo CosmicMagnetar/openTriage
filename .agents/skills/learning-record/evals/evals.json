@@ -1,0 +1,25 @@
+{
+  "skill_name": "learning-record",
+  "about": "themeOf sorts one review comment. learningTrend takes one list of themes per reviewed pull request, oldest first, and returns the verdict per theme.",
+  "fn": "themeOf",
+  "evals": [
+    { "id": 1, "name": "asks-for-tests", "input": "Could you cover the empty case?", "expected": "tests" },
+    { "id": 2, "name": "typed-any", "input": "Avoid `any` here, please add a type annotation.", "expected": "types" },
+    { "id": 3, "name": "comment-request-is-docs", "input": "Please add a comment explaining why null is allowed.", "expected": "docs" },
+    { "id": 4, "name": "unhandled-failure", "input": "What happens if the request fails? This is never caught.", "expected": "errors" },
+    { "id": 5, "name": "split-the-pr", "input": "This looks unrelated, can we move it to a separate PR?", "expected": "scope" },
+    { "id": 6, "name": "rename", "input": "nit: rename this to `userId`, `x` is confusing.", "expected": "naming" },
+    { "id": 7, "name": "formatting", "input": "Please run prettier, the indentation is off.", "expected": "style" },
+    { "id": 8, "name": "duplicate-code", "input": "We already have a helper for this, can you reuse it?", "expected": "design" },
+    { "id": 9, "name": "query-in-a-loop", "input": "This is an N+1 query and will be slow.", "expected": "performance" },
+    { "id": 10, "name": "latest-is-not-tests", "input": "Rebase on the latest main.", "expected": "unsorted" },
+    { "id": 11, "name": "variable-scope-is-not-pr-scope", "input": "This variable is in the wrong scope.", "expected": "unsorted" },
+    { "id": 12, "name": "tested-by-reviewer-is-not-a-request", "input": "I tested this on Linux.", "expected": "unsorted" },
+    { "id": 13, "name": "docs-in-a-link-is-not-docs", "input": "Should this be v7? See https://docs.astro.build/en/reference/", "expected": "unsorted" },
+    { "id": 14, "name": "unclear-comment-on-a-docs-file", "fn": "themeOfOnFile", "input": ["I would write this from the user's point of view.", ".changeset/brave-cats.md"], "expected": "docs" },
+    { "id": 20, "name": "came-up-less", "fn": "learningTrend", "input": [["tests"], ["tests"], ["tests"], [], [], ["naming"]], "expected": { "tests": "less", "naming": "not_enough" } },
+    { "id": 21, "name": "came-up-more", "fn": "learningTrend", "input": [[], [], [], ["docs"], ["docs"], []], "expected": { "docs": "more" } },
+    { "id": 22, "name": "about-the-same", "fn": "learningTrend", "input": [["errors"], ["errors"], [], ["errors"], ["errors"], []], "expected": { "errors": "same" } },
+    { "id": 23, "name": "too-few-reviewed", "fn": "learningTrend", "input": [["tests"], ["tests"], [], [], []], "expected": { "tests": "not_enough" } }
+  ]
+}

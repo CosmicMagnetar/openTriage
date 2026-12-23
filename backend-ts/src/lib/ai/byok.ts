@@ -10,7 +10,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { syncDb } from "@/lib/opportunities/remoteDb";
 
-export const PROVIDERS = ["anthropic", "openrouter", "openai"] as const;
+export const PROVIDERS = ["anthropic", "openrouter", "openai", "gemini", "groq", "deepseek", "custom"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
 /** Defaults when the user doesn't pick a model. OpenAI needs an explicit model. */
@@ -18,10 +18,20 @@ export const DEFAULT_MODEL: Record<Provider, string | null> = {
     anthropic: "claude-opus-5-5",
     openrouter: "openrouter/auto",
     openai: null,
+    gemini: "gemini-helium",
+    groq: "openai/gpt-oss-120b",
+    deepseek: "deepseek-flash",
+    custom: null,
 };
 
-export interface StoredKey { provider: Provider; model: string | null; apiKey: string }
-export interface KeyStatus { set: boolean; provider: Provider | null; model: string | null; last4: string | null }
+/** Which request shape a custom address expects. */
+export const FORMATS = ["openai", "anthropic"] as const;
+export type Format = (typeof FORMATS)[number];
+
+/** Set only for `custom`. */
+export interface Endpoint { baseUrl: string; format: Format }
+export interface StoredKey extends Partial<Endpoint> { provider: Provider; model: string | null; apiKey: string }
+export interface KeyStatus extends Partial<Endpoint> { set: boolean; provider: Provider | null; model: string | null; last4: string | null }
 
 function secretKey(): Buffer {
     const secret = process.env.AI_KEY_SECRET || process.env.JWT_SECRET;
@@ -48,9 +58,13 @@ export function decrypt(box: string, key = secretKey()): string {
 /** Light shape check per provider; the real test is the first request. */
 export function validKey(provider: Provider, apiKey: string): boolean {
     const k = apiKey.trim();
+    // It is sent as a header, so only printable ASCII. A router's own keys can be short.
+    if (provider === "custom") return /^[\x21-\x7e]{1,500}$/.test(k);
     if (k.length < 20 || k.length > 300 || /\s/.test(k)) return false;
     if (provider === "anthropic") return k.startsWith("sk-ant-");
     if (provider === "openrouter") return k.startsWith("sk-or-");
+    if (provider === "groq") return k.startsWith("gsk_");
+    if (provider === "gemini") return /^[\w.-]+$/.test(k) && !k.startsWith("sk-"); // Google has more than one key prefix
     return k.startsWith("sk-");
 }
 
@@ -63,54 +77,72 @@ function ensureTable(): Promise<void> {
         secret TEXT NOT NULL,
         last4 TEXT NOT NULL,
         fingerprint TEXT NOT NULL,
-        updated_at INTEGER NOT NULL
-    )`).then(() => undefined).catch((e) => { ensured = null; throw e; });
+        updated_at INTEGER NOT NULL,
+        base_url TEXT,
+        format TEXT
+    )`).then(async () => {
+        // Tables made before custom addresses existed don't have these.
+        for (const column of ["base_url", "format"]) {
+            await syncDb().run(sql.raw(`ALTER TABLE user_ai_keys ADD COLUMN ${column} TEXT`)).catch((e) => {
+                if (!/duplicate column/i.test(`${e} ${e?.cause}`)) throw e;
+            });
+        }
+    }).catch((e) => { ensured = null; throw e; });
     return ensured;
 }
 
 /** Just-saved keys, so the next request works before the replica syncs. */
-const recent = new Map<string, { row: { provider: string; model: string | null; secret: string; last4: string } | null; at: number }>();
+interface Row { provider: string; model: string | null; secret: string; last4: string; base_url?: string | null; format?: string | null }
+const recent = new Map<string, { row: Row | null; at: number }>();
 
 async function row(userId: string) {
     const r = recent.get(userId);
     if (r && Date.now() - r.at < 120_000) return r.row;
     try {
-        const rows = await db.all<{ provider: string; model: string | null; secret: string; last4: string }>(
-            sql`SELECT provider, model, secret, last4 FROM user_ai_keys WHERE user_id = ${userId} LIMIT 1`);
+        // `*`: naming the newer columns would fail, and hide the key, until a save has added them.
+        const rows = await db.all<Row>(
+            sql`SELECT * FROM user_ai_keys WHERE user_id = ${userId} LIMIT 1`);
         return rows[0] ?? null;
     } catch {
         return null;
     }
 }
 
+const endpointOf = (r: Row): Partial<Endpoint> =>
+    r.provider === "custom" && r.base_url ? { baseUrl: r.base_url, format: r.format === "anthropic" ? "anthropic" : "openai" } : {};
+
 export async function keyStatus(userId: string): Promise<KeyStatus> {
     const r = await row(userId);
-    return r ? { set: true, provider: r.provider as Provider, model: r.model, last4: r.last4 } : { set: false, provider: null, model: null, last4: null };
+    return r ? { set: true, provider: r.provider as Provider, model: r.model, last4: r.last4, ...endpointOf(r) } : { set: false, provider: null, model: null, last4: null };
 }
 
 export async function loadKey(userId: string): Promise<StoredKey | null> {
     const r = await row(userId);
-    if (!r) return null;
+    // A provider this version doesn't know must not be sent to another one.
+    if (!r || !PROVIDERS.some((p) => p === r.provider)) return null;
     try {
-        return { provider: r.provider as Provider, model: r.model, apiKey: decrypt(r.secret) };
+        return { provider: r.provider as Provider, model: r.model, apiKey: decrypt(r.secret), ...endpointOf(r) };
     } catch {
         return null; // secret rotated: the user has to save the key again
     }
 }
 
-export async function saveKey(userId: string, provider: Provider, apiKey: string, model: string | null): Promise<KeyStatus> {
+export async function saveKey(userId: string, provider: Provider, apiKey: string, model: string | null, endpoint?: Endpoint): Promise<KeyStatus> {
     await ensureTable();
     const k = apiKey.trim();
-    const last4 = k.slice(-4);
+    const last4 = k.length < 12 ? "" : k.slice(-4); // four characters of a short key give too much away
+    const base_url = endpoint?.baseUrl ?? null;
+    const format = endpoint?.format ?? null;
     const secret = encrypt(k);
     const fp = createHash("sha256").update(k).digest("hex").slice(0, 12);
     const now = Date.now();
-    await syncDb().run(sql`INSERT INTO user_ai_keys (user_id, provider, model, secret, last4, fingerprint, updated_at)
-        VALUES (${userId}, ${provider}, ${model}, ${secret}, ${last4}, ${fp}, ${now})
+    await syncDb().run(sql`INSERT INTO user_ai_keys (user_id, provider, model, secret, last4, fingerprint, updated_at, base_url, format)
+        VALUES (${userId}, ${provider}, ${model}, ${secret}, ${last4}, ${fp}, ${now}, ${base_url}, ${format})
         ON CONFLICT(user_id) DO UPDATE SET provider = excluded.provider, model = excluded.model, secret = excluded.secret,
-            last4 = excluded.last4, fingerprint = excluded.fingerprint, updated_at = excluded.updated_at`);
-    recent.set(userId, { row: { provider, model, secret, last4 }, at: now });
-    return { set: true, provider, model, last4 };
+            last4 = excluded.last4, fingerprint = excluded.fingerprint, updated_at = excluded.updated_at,
+            base_url = excluded.base_url, format = excluded.format`);
+    recent.set(userId, { row: { provider, model, secret, last4, base_url, format }, at: now });
+    return { set: true, provider, model, last4, ...endpoint };
 }
 
 export async function deleteKey(userId: string): Promise<void> {

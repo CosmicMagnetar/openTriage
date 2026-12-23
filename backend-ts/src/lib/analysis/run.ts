@@ -1,6 +1,7 @@
 /**
  * Build one report: read the repo at a fixed commit, let the model ask for
- * more files, get the report, then check it against the source.
+ * more files, get the report, then check it against the source. A quick report
+ * skips the asking: one request about the files ranked first.
  */
 import type { Octokit } from "@octokit/rest";
 import type { StoredKey } from "@/lib/ai/byok";
@@ -10,7 +11,8 @@ import { generatedPatterns, globToRegExp } from "@/lib/context";
 import { buildRepoContext } from "@/lib/context/fetch";
 import { extractCodeRefs, keywords } from "@/lib/coordination/similarity";
 import { PICK_SCHEMA, REPORT_SCHEMA, SYSTEM, pickPrompt, reportPrompt, type Subject } from "./prompt";
-import { FILE_CHARS, FIRST_FILES, MORE_FILES, TOTAL_CHARS, rankFiles, readable, toSource, type Kind, type SourceFile, type TreeFile } from "./select";
+import type { Stage } from "./jobs";
+import { FILE_CHARS, FIRST_FILES, MORE_FILES, QUICK_CHARS, QUICK_FILE_CHARS, TOTAL_CHARS, rankFiles, readable, toSource, type Kind, type SourceFile, type TreeFile } from "./select";
 import { addedLines, verifyReport } from "./verify";
 
 /** What is analysed, pinned to a commit. Cheap: used to find a saved report before spending anything. */
@@ -29,7 +31,7 @@ export async function resolveTarget(octokit: Octokit, owner: string, repo: strin
 }
 export type Target = Awaited<ReturnType<typeof resolveTarget>>;
 
-async function readAll(octokit: Octokit, owner: string, repo: string, files: TreeFile[], budget: number): Promise<SourceFile[]> {
+async function readAll(octokit: Octokit, owner: string, repo: string, files: TreeFile[], budget: number, perFile = FILE_CHARS): Promise<SourceFile[]> {
     const out: SourceFile[] = [];
     let left = budget;
     for (let i = 0; i < files.length && left > 500; i += 8) {
@@ -39,7 +41,7 @@ async function readAll(octokit: Octokit, owner: string, repo: string, files: Tre
                 return null;
             })));
         texts.forEach((text, k) => {
-            const source = text === null || left <= 500 ? null : toSource(files[i + k].path, text, left);
+            const source = text === null || left <= 500 ? null : toSource(files[i + k].path, text, Math.min(left, perFile));
             if (!source) return;
             left -= source.lines.reduce((n, l) => n + l.length + 1, 0);
             out.push(source);
@@ -48,7 +50,11 @@ async function readAll(octokit: Octokit, owner: string, repo: string, files: Tre
     return out;
 }
 
-export async function analyse(octokit: Octokit, key: StoredKey, viewer: string, kind: Kind, number: number | null, target: Target) {
+export interface RunOptions { /** One request, fewer files. */ quick?: boolean; progress?: (stage: Stage) => void }
+
+export async function analyse(octokit: Octokit, key: StoredKey, viewer: string, kind: Kind, number: number | null, target: Target, { quick = false, progress = () => {} }: RunOptions = {}) {
+    progress("finding");
+    const total = quick ? QUICK_CHARS : TOTAL_CHARS;
     const [owner, repo] = target.repo.split("/");
     const [ctx, { data: tree }, changes, comments] = await Promise.all([
         buildRepoContext(octokit, owner, repo, viewer),
@@ -74,7 +80,7 @@ export async function analyse(octokit: Octokit, key: StoredKey, viewer: string, 
     if (!ranked.length) throw new AiError(422, "This repository has no source files that can be read.");
 
     // Patches get at most a quarter of the budget; the changed files themselves are read too.
-    let patchLeft = TOTAL_CHARS / 4;
+    let patchLeft = total / 4;
     const patches = changes.filter((c) => c.patch && readable(c.filename) && !generated(c.filename)).flatMap((c) => {
         const patch = c.patch!.slice(0, Math.min(patchLeft, FILE_CHARS));
         patchLeft -= patch.length;
@@ -88,30 +94,44 @@ export async function analyse(octokit: Octokit, key: StoredKey, viewer: string, 
     };
 
     const first = ranked.slice(0, FIRST_FILES);
-    const rest = ranked.slice(FIRST_FILES, FIRST_FILES + 1500);
-    let chosen: TreeFile[] = [];
+    const budget = total - patches.reduce((n, p) => n + p.patch.length, 0);
+    let base: SourceFile[];
+    let more: SourceFile[] = [];
+    const rest = quick ? [] : ranked.slice(FIRST_FILES, FIRST_FILES + 1500);
     if (rest.length) {
-        const answer = await callModel(key, { system: SYSTEM, prompt: pickPrompt(subject, first.map((f) => f.path), rest.map((f) => f.path)), schema: PICK_SCHEMA, maxTokens: 8000 });
+        progress("choosing");
+        // The first files are read whatever the model picks, so both happen at once.
+        let answer: { text: string };
+        [base, answer] = await Promise.all([
+            readAll(octokit, owner, repo, first, budget * 0.6),
+            callModel(key, { system: SYSTEM, prompt: pickPrompt(subject, first.map((f) => f.path), rest.map((f) => f.path)), schema: PICK_SCHEMA, maxTokens: 8000, effort: "low" }),
+        ]);
         const wanted = (firstJson(answer.text) as { files?: unknown } | null)?.files;
         const known = new Map(rest.map((f) => [f.path, f]));
-        chosen = Array.isArray(wanted) ? [...new Set(wanted)].flatMap((p) => known.get(p as string) ?? []).slice(0, MORE_FILES) : [];
+        let chosen = Array.isArray(wanted) ? [...new Set(wanted)].flatMap((p) => known.get(p as string) ?? []).slice(0, MORE_FILES) : [];
         // An unusable list is not fatal: read the next files by rank instead.
         if (!chosen.length) chosen = rest.slice(0, MORE_FILES);
+        progress("reading");
+        more = await readAll(octokit, owner, repo, chosen, budget - base.reduce((n, f) => n + f.lines.reduce((m, l) => m + l.length + 1, 0), 0));
+    } else {
+        progress("reading");
+        base = await readAll(octokit, owner, repo, first, budget, quick ? QUICK_FILE_CHARS : FILE_CHARS);
     }
-    const budget = TOTAL_CHARS - patches.reduce((n, p) => n + p.patch.length, 0);
-    const base = await readAll(octokit, owner, repo, first, budget * 0.6);
-    const more = await readAll(octokit, owner, repo, chosen, budget - base.reduce((n, f) => n + f.lines.reduce((m, l) => m + l.length + 1, 0), 0));
     const read = [...base, ...more];
     if (!read.length) throw new AiError(422, "None of the source files could be read.");
 
-    const { text, model } = await callModel(key, { system: SYSTEM, prompt: reportPrompt(subject, read), schema: REPORT_SCHEMA, maxTokens: 32000, timeoutMs: 8 * 60_000 });
+    progress("writing");
+    const { text, model } = await callModel(key, {
+        system: SYSTEM, prompt: reportPrompt(subject, read, undefined, quick), schema: REPORT_SCHEMA,
+        ...(quick ? { maxTokens: 16000, effort: "low" as const } : { maxTokens: 32000 }), timeoutMs: 8 * 60_000,
+    });
     const report = verifyReport(firstJson(text), {
         files: read, paths, repo: target.repo, sha: target.sha,
         added: new Map(changes.map((c) => [c.filename, addedLines(c.patch ?? "")])),
     });
     if (!report) throw new AiError(502, "The AI answer had nothing that could be checked against the code. Try again or pick another model.");
     return {
-        report, kind, number, repo: target.repo, sha: target.sha, model, provider: key.provider, generatedAt: new Date().toISOString(),
+        report, quick, kind, number, repo: target.repo, sha: target.sha, model, provider: key.provider, generatedAt: new Date().toISOString(),
         coverage: {
             files: read.map((f) => ({ path: f.path, clipped: f.clipped })),
             readable: ranked.length,

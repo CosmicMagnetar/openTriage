@@ -8,6 +8,7 @@ import path from 'path';
 import { heuristicTriage } from '@/lib/coordination/triage';
 import { endsOn, isExpired, kindOf, rollForward } from '@/lib/opportunities/normalize';
 import { bountyRepoProblem } from '@/lib/opportunities/adapters/bounties';
+import { themeOf, trendOf, type Theme } from '@/lib/learning/rules';
 import type { Program } from '@/lib/programs';
 
 const SKILLS = path.resolve(__dirname, '../../../../.agents/skills');
@@ -27,6 +28,10 @@ const RUNNERS: Record<string, (c: Case) => unknown> = {
     endsOn: (c) => endsOn(program(c.program)),
     bountyRepoProblem: (c) => bountyRepoProblem(c.input as Parameters<typeof bountyRepoProblem>[0], c.today!),
     kindOf: (c) => kindOf(program(c.program)),
+    themeOf: (c) => themeOf(c.input as string),
+    themeOfOnFile: (c) => themeOf(...(c.input as [string, string])),
+    learningTrend: (c) => Object.fromEntries(trendOf((c.input as Theme[][]).map((themes, i) => ({ at: `2026-01-${10 + i}`, themes })))
+        .themes.map((t) => [t.theme, t.verdict])),
 };
 
 /** Evals are written by hand: compare numbers to 4 decimals (0.55 + 0.15 is 0.7000000000000001). */

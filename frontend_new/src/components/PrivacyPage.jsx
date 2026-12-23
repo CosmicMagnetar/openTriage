@@ -12,6 +12,7 @@ export default function PrivacyPage() {
           <li><strong>Your GitHub identity:</strong> user ID, username and avatar link.</li>
           <li><strong>A GitHub access token:</strong> it lets OpenTriage read and act on GitHub as you. It is encrypted before it is stored in our database. Remove it at any time by <Link to="/data-deletion" className="text-[var(--link)] hover:underline">deleting your account</Link>.</li>
           <li><strong>Your choices:</strong> workspace, goals, pull request rules, saved and hidden items, programs you joined and any notes on them, profile settings, and repositories you track.</li>
+          <li><strong>Your learning notes:</strong> what you write about your own pull requests, and any review comments you sorted yourself. Only you can see them in OpenTriage, and they never appear on your public profile. They are not encrypted the way your access token is, so whoever runs the database could read them.</li>
           <li><strong>Copies of GitHub data:</strong> issues and pull requests from repositories you track, and recent GitHub answers kept to make pages load faster. If you use OpenTriage with private repositories, this can include their content.</li>
           <li><strong>Activity on tracked repositories:</strong> for example when an issue was claimed or closed, with the GitHub username involved.</li>
           <li><strong>Your own AI key, if you add one:</strong> stored encrypted. We only ever show you its last four characters.</li>
@@ -30,14 +31,14 @@ export default function PrivacyPage() {
           <li><strong>Vercel</strong> serves this website.</li>
           <li><strong>GitHub</strong> provides sign-in and the data you see.</li>
           <li><strong>Google Fonts</strong> serves the fonts, so Google receives your IP address.</li>
-          <li><strong>Your AI provider</strong> receives the repository content you ask it to analyse, including source files, only if you add your own key. We keep the finished report for about a month so you can reopen it.</li>
+          <li><strong>Your AI provider</strong> receives the repository content you ask it to analyse, including source files, only if you add your own key. If you ask for a summary on the Learning page, it receives that pull request's title, folder names and review comments, never your notes, and the summary is not saved. We keep a finished repository, issue or pull request report for about a month so you can reopen it.</li>
           <li><strong>Your coding harness, if you use Workshop chat:</strong> messages go between your browser and a helper on your computer, not through our server. The harness sends them, and the code it reads, to its own provider.</li>
         </List>
         <p>These services may keep their own technical logs, such as IP addresses.</p>
       </Section>
 
       <Section title="In your browser">
-        <p>Your browser keeps your sign-in, preferences, drafts and recent lists in local storage. A short-lived cookie protects the GitHub sign-in step. There are no tracking cookies.</p>
+        <p>Your browser keeps your sign-in, preferences, drafts and recent lists, including your learning notes, in local storage. A short-lived cookie protects the GitHub sign-in step. There are no tracking cookies.</p>
       </Section>
 
       <Section title="What other people can see">
