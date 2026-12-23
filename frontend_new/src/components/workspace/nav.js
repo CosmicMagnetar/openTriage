@@ -4,7 +4,7 @@
  * Each page has its own hue: its icon, header tint and key numbers use it,
  * so you can tell where you are at a glance.
  */
-import { Award, BookOpen, Coins, Columns3, Compass, FileCheck2, GitPullRequest, Home, Inbox, Layers, LayoutDashboard, Settings, Sparkles, Terminal, Trophy, Users } from 'lucide-react';
+import { Award, BookOpen, Coins, Columns3, Compass, FileCheck2, GitPullRequest, Home, Inbox, Layers, LayoutDashboard, NotebookPen, Settings, Sparkles, Terminal, Trophy, Users } from 'lucide-react';
 
 export const HUES = {
   green: '#57ab5a',
@@ -29,6 +29,7 @@ export const NAV = {
       { icon: Trophy, label: 'Opportunities', path: '/dashboard/opportunities', countKey: 'deadlines', hue: HUES.orange },
     ] },
     { id: 'grow', title: 'Grow', items: [
+      { icon: NotebookPen, label: 'Learning', path: '/dashboard/learning', hue: HUES.sky },
       { icon: Sparkles, label: 'Profile', path: '/dashboard/profile', hue: HUES.indigo },
       { icon: Award, label: 'Badges', path: '/dashboard/badges', hue: HUES.amber },
       { icon: BookOpen, label: 'Repo lens', path: '/dashboard/lens', hue: HUES.slate },

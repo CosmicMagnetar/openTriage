@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, real, uniqueIndex, customType } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, real, primaryKey, uniqueIndex, customType } from "drizzle-orm/sqlite-core";
 import { relations } from "drizzle-orm";
 import { openToken, sealToken } from "../lib/account/tokenBox";
 
@@ -589,3 +589,14 @@ export const programParticipation = sqliteTable("program_participation", {
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
 });
+
+// ---- Learning record: private notes on your own pull requests (per user; additive) ----
+export const learningNotes = sqliteTable("learning_notes", {
+    userId: text("user_id").notNull(),
+    repo: text("repo").notNull(),            // owner/repo, lower-case
+    number: integer("number").notNull(),
+    learned: text("learned").notNull().default(""),
+    different: text("different").notNull().default(""),
+    themes: text("themes").notNull().default("{}"), // JSON: review comment id -> theme the person picked
+    updatedAt: integer("updated_at").notNull(),
+}, (t) => ({ pk: primaryKey({ columns: [t.userId, t.repo, t.number] }) }));
