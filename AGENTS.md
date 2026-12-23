@@ -21,11 +21,11 @@ OpenTriage is a personal hub for open source. Contributors find repos, issues, p
 | [frontend_new/src/components/workspace/badges/](frontend_new/src/components/workspace/badges/) | Badge families and tiers (`registry.js`), evaluated from `/api/journey` | yes |
 | [frontend_new/src/lib/](frontend_new/src/lib/) | `query.js` (our own `useQuery` cache), `config.js` (backend URL) | yes |
 | [backend-ts/src/app/api/](backend-ts/src/app/api/) | API routes, one folder per area. Opportunities are read from `programs/` (+ `calendar.ics`), the daily sync trigger is `internal/opportunities/sync/`, maintainer tools are under `maintainer/` | yes |
-| [backend-ts/src/lib/coordination/](backend-ts/src/lib/coordination/) | Pure rules: triage, pickup assessment, next actions, responsiveness, similarity. No I/O; unit-tested | yes |
+| [backend-ts/src/lib/coordination/](backend-ts/src/lib/coordination/) | Pure rules: triage, PR rules, pickup assessment, next actions, responsiveness, similarity. No I/O; unit-tested | yes |
 | [backend-ts/src/lib/github/](backend-ts/src/lib/github/) | GitHub access: `route-helpers.ts` (auth + per-user client), `services.ts` (cached builders), `graphql.ts`, `workspace.ts` | yes |
 | [backend-ts/src/lib/account/](backend-ts/src/lib/account/) | Account deletion: removes every row about a user, revokes GitHub access | yes |
 | [backend-ts/src/lib/opportunities/](backend-ts/src/lib/opportunities/) | Daily opportunities sync: `sync.ts`, pure `normalize.ts`, one file per source in `adapters/` | yes |
-| [backend-ts/src/lib/maintainer/](backend-ts/src/lib/maintainer/) | Maintainer hub: community + rising contributors, docs checklist, repo to-do (`todo.ts`), funding eligibility (`funding.ts`), built-in replies | yes |
+| [backend-ts/src/lib/maintainer/](backend-ts/src/lib/maintainer/) | Maintainer hub: community + rising contributors, docs checklist, repo to-do (`todo.ts`), funding eligibility (`funding.ts`), built-in replies, PR rules workflow (`prRulesWorkflow.ts`) | yes |
 | [backend-ts/src/lib/projects/](backend-ts/src/lib/projects/) | Open-source projects directory: pure source adapters + merge (`sources.ts`), storage and daily sync (`store.ts`) | yes |
 | [backend-ts/src/lib/context/](backend-ts/src/lib/context/) | Repo context without AI: reads AGENTS.md / skills / evals, builds the repo map, score, starter AGENTS.md, Change card | yes |
 | [backend-ts/src/lib/analysis/](backend-ts/src/lib/analysis/) | AI reports on a repo, issue or PR: file choice, prompts, evidence check (pure), and the run itself | yes |
@@ -73,7 +73,7 @@ DB schema change: edit `backend-ts/src/db/schema.ts`, then `npm run db:generate`
 | [harness-chat](.agents/skills/harness-chat/SKILL.md) | Workshop helper and chat with local coding harnesses |
 | [repo-context](.agents/skills/repo-context/SKILL.md) | Repo map without AI, context score, starter AGENTS.md, Change card, PR test run |
 | [learning-record](.agents/skills/learning-record/SKILL.md) | Changing the private Learning page: review themes, comparison over time, notes, optional summary |
-| [maintainer-hub](.agents/skills/maintainer-hub/SKILL.md) | Repo to-do, Funding & programs, rising contributors, workload, away mode, built-in replies |
+| [maintainer-hub](.agents/skills/maintainer-hub/SKILL.md) | Repo to-do, Funding & programs, rising contributors, workload, away mode, built-in replies, PR rules |
 
 Skills with an `evals/evals.json` are **runnable**: `cd backend-ts && npx jest skills` runs every case against the real code. A failing case means the code or the skill is out of date.
 

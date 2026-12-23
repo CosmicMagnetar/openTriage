@@ -11,7 +11,7 @@ export default function PrivacyPage() {
         <List>
           <li><strong>Your GitHub identity:</strong> user ID, username and avatar link.</li>
           <li><strong>A GitHub access token:</strong> it lets OpenTriage read and act on GitHub as you. It is encrypted before it is stored in our database. Remove it at any time by <Link to="/data-deletion" className="text-[var(--link)] hover:underline">deleting your account</Link>.</li>
-          <li><strong>Your choices:</strong> workspace, goals, saved and hidden items, programs you joined and any notes on them, profile settings, and repositories you track.</li>
+          <li><strong>Your choices:</strong> workspace, goals, pull request rules, saved and hidden items, programs you joined and any notes on them, profile settings, and repositories you track.</li>
           <li><strong>Your learning notes:</strong> what you write about your own pull requests, and any review comments you sorted yourself. Only you can see them in OpenTriage, and they never appear on your public profile. They are not encrypted the way your access token is, so whoever runs the database could read them.</li>
           <li><strong>Copies of GitHub data:</strong> issues and pull requests from repositories you track, and recent GitHub answers kept to make pages load faster. If you use OpenTriage with private repositories, this can include their content.</li>
           <li><strong>Activity on tracked repositories:</strong> for example when an issue was claimed or closed, with the GitHub username involved.</li>

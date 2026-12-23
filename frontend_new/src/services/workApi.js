@@ -95,6 +95,8 @@ export const workApi = {
   /** Maintainer hub: per-repo to-do, and funding/programs with eligibility per repo. */
   repoTodo: (repo, o) => get("/maintainer/todo", { repo, ...fresh(o) }),
   funding: () => get("/maintainer/funding"),
+  /** The GitHub workflow for your saved PR rules, and whether the repo has it. Read-only. */
+  prWorkflow: (repo) => get("/maintainer/pr-rules/workflow", { repo }),
   /** Projects directory and opportunities ranked for you, with reasons. */
   recRepos: (params) => get("/me/recommendations/repos", params),
   recOpportunities: () => get("/me/recommendations/opportunities"),
@@ -131,6 +133,7 @@ export const keys = {
   aiKey: () => "ai-key",
   analysis: (o, r) => `ai:${o}/${r}`.toLowerCase(),
   funding: () => "funding",
+  prWorkflow: (repo) => `pr-workflow:${repo}`.toLowerCase(),
   recRepos: (params) => `rec:repos:${JSON.stringify(params)}`,
   recOpportunities: () => "rec:opps",
 };

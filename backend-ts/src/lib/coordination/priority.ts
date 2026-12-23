@@ -62,8 +62,8 @@ export interface Quality { score: number; flags: string[]; good: string[] }
 // Either order: "AI helped write" or "written with help from Copilot"; plus explicit trailers and "no AI".
 const AI_TOOL = "(ai|copilot|chatgpt|claude|llm|gpt|cursor|gemini)";
 const AI_VERB = "(assist|help|generat|writ|written|used)";
-const AI_NOTE = new RegExp(`\\b${AI_TOOL}\\b.{0,60}\\b${AI_VERB}|\\b${AI_VERB}\\w*\\b.{0,60}\\b${AI_TOOL}\\b|assisted-by:|\\bno ai\\b|\\bwithout ai\\b`, "i");
-const TESTED = /\b(test(ed|s)?|verified|ran|reproduc|screenshot|before\/after|ci run)\b/i;
+export const AI_NOTE = new RegExp(`\\b${AI_TOOL}\\b.{0,60}\\b${AI_VERB}|\\b${AI_VERB}\\w*\\b.{0,60}\\b${AI_TOOL}\\b|assisted-by:|\\bno ai\\b|\\bwithout ai\\b`, "i");
+export const TESTED = /\b(test(ed|s)?|verified|ran|reproduc|screenshot|before\/after|ci run)\b/i;
 
 /** 0–100. Low means a reviewer will probably bounce it: no description, no linked issue, failing checks. */
 export function prQuality(pr: Pick<PRItem, "body" | "closingIssues" | "checks" | "author" | "isDraft">): Quality {

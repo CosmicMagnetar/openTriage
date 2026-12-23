@@ -5,7 +5,7 @@
 import type { Octokit } from "@octokit/rest";
 import {
     computeAvailability, findSimilar, heuristicTriage, isMaintainer, issueNextActions, isOnMe, ownersFor,
-    prNextActions, rankActions, responseThresholdDays, type IssueItem, type NextAction, type PRItem,
+    prEvidence, prNextActions, rankActions, responseThresholdDays, type IssueItem, type NextAction, type PRItem,
 } from "@/lib/coordination";
 import { fetchPR, fetchViewerPermissions, searchIssues, searchPRs } from "./graphql";
 import { MINUTE, buildRepoLens, cached, getResponsiveness, invalidateRepo } from "./services";
@@ -91,7 +91,8 @@ export async function contributorPRs(octokit: Octokit, login: string, fresh = fa
 }
 
 export async function maintainerPRs(octokit: Octokit, login: string, repos: RepoRef[], fresh = false) {
-    const key = `prs:m:${login}:${repos.map(full).sort().join(",")}`.toLowerCase();
+    // v2: rows carry `evidence` for the maintainer's PR rules, which the route applies after the cache.
+    const key = `prs:m:v2:${login}:${repos.map(full).sort().join(",")}`.toLowerCase();
     return cached(key, 5 * MINUTE, async () => {
         const perms = await fetchViewerPermissions(octokit, repos);
         const mine = repos.filter((r) => perms.get(full(r).toLowerCase())).slice(0, 8);
@@ -101,7 +102,7 @@ export async function maintainerPRs(octokit: Octokit, login: string, repos: Repo
                 getResponsiveness(octokit, r.owner, r.repo).catch(() => null),
             ]);
             const responseDays = resp ? responseThresholdDays(resp) : undefined;
-            return prs.map((pr) => prRow(pr, prNextActions(pr, { responseDays })));
+            return prs.map((pr) => ({ ...prRow(pr, prNextActions(pr, { responseDays })), evidence: prEvidence(pr, prs) }));
         }));
         // Items that need someone first, then by staleness.
         const rows = lists.flat().sort((a, b) =>

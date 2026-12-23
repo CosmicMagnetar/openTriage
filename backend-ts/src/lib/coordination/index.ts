@@ -10,3 +10,4 @@ export { isMaintainer, isNewcomer, isBot } from "./util";
 export * from "./contributor";
 export * from "./history";
 export * from "./priority";
+export * from "./prRules";
