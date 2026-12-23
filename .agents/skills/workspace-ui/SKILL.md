@@ -28,3 +28,10 @@ The UI must stay consistent and uncluttered. Every new screen reuses what exists
 - One primary action per row or card. Secondary details behind a click or hover.
 - Lists default to the top few items with "show all".
 - Check every new screen at desktop and phone width before the PR.
+
+## Say only what is true
+- **Issues before questions.** Setup questions (goals, welcome) stay closed or sit below real issues. Exception: a maintainer with an empty queue sees setup first.
+- **No unproven claims.** The landing tour lives in `components/landingDemo.jsx`; show only shipped features and no invented results. `issuesFirst.test.jsx` checks it.
+- **Query keys must be unique** in `workApi.js` `keys`: a repeated name silently replaces the first one, and two pages then share the wrong cached data. `cacheKeys.test.js` checks it.
+- **New stored data about a person?** Update `PrivacyPage.jsx` and `backend-ts/src/lib/account/delete.ts` in the same PR.
+- **Browser storage keys start with `ot:`**, so account deletion can clear them without touching other apps on localhost.

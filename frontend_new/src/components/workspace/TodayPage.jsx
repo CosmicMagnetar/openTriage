@@ -15,11 +15,11 @@ import useAuthStore from '../../stores/authStore';
 import usePrefs, { widgetsFor } from '../../stores/prefsStore';
 import { keys, parseGitHubRef, workApi } from '../../services/workApi';
 import { PriorityDeadlines } from './MyPrograms';
-import { REFRESH_MS, invalidate, useQuery } from '../../lib/query';
+import { REFRESH_MS, invalidate, refreshActive, useQuery } from '../../lib/query';
 import { prefetchItem, useListNav } from './useWorkspace';
 import {
   ACTION, Button, Card, Dot, DrawnCheck, ErrorLine, Input, Page, Pulse, RESPONSIVENESS, Ref, Row, STATE,
-  SkeletonRows, Stat, Tag, timeAgo, useChangedRows, useMotionOn, waitingOnLabel,
+  SkeletonRows, Stat, Tag, timeAgo, useChangedRows, useMotionOn, actionText, waitingOnLabel,
 } from './ui';
 import { useOpportunities } from './opportunities';
 import { prBucket } from './prRows';
@@ -128,7 +128,7 @@ function ActionRow({ a, i, selected, changed, onOpen, me }) {
         <Ref owner={owner} repo={repo} number={a.number} />
         {a.why?.[0] && <span className="text-[var(--muted)]">{a.why[0]}</span>}
         {a.quality && a.quality.score < 35 && <span className="text-[var(--amber)]" title={a.quality.flags.join(' · ')}>Thin PR</span>}
-        {a.suggestion && <span className="basis-full text-[var(--text-2)]">{a.suggestion}</span>}
+        {a.suggestion && <span className="basis-full text-[var(--text-2)]">{actionText(a, me).suggestion}</span>}
       </>}
       right={<Tag>{waitingOnLabel(a.waitingOn, me)}{a.waitingDays >= 1 ? ` · ${Math.floor(a.waitingDays)}d` : ''}</Tag>}
     />
@@ -230,8 +230,8 @@ function ContributorHome() {
       <Card key="picks" title="Picked for you" right={<button onClick={() => navigate('/dashboard/find')} className={linkBtn}>Find work</button>}>
         {opp.error && <ErrorLine message={opp.error.message} onRetry={opp.refresh} />}
         {!opp.data && !opp.error && <SkeletonRows />}
-        <MiniList empty="Nothing matches yet. Add languages in Settings." onOpen={open}
-          rows={forYou.map((r) => ({ key: `${r.owner}/${r.repo}#${r.number}`, item: { kind: 'issue', owner: r.owner, repo: r.repo, number: r.number }, color: 'green', title: r.title, meta: `${r.repo}#${r.number}${r.why?.[0] ? ` · ${r.why[0]}` : ''}` }))} />
+        {opp.data && <MiniList empty="Nothing matches yet. Add languages in Settings." onOpen={open}
+          rows={forYou.map((r) => ({ key: `${r.owner}/${r.repo}#${r.number}`, item: { kind: 'issue', owner: r.owner, repo: r.repo, number: r.number }, color: 'green', title: r.title, meta: `${r.repo}#${r.number}${r.why?.[0] ? ` · ${r.why[0]}` : ''}` }))} />}
       </Card>
     ),
     next: () => claimed.length > 0 && (
@@ -246,13 +246,15 @@ function ContributorHome() {
     prs: () => null, // shown in full in the main column
     ...TODAY_EXTRA_WIDGETS,
   };
-  const side = widgetsFor(prefs, 'contributor').map((id) => widgets[id]?.({ navigate, open })).filter(Boolean);
+  const side = widgetsFor(prefs, 'contributor').filter((id) => prefs.onboarded || id !== 'picks').map((id) => widgets[id]?.({ navigate, open })).filter(Boolean);
 
   return (
     <Page title={greeting(user?.username ?? 'there')}
       subtitle="Your open-source work: what needs you, what is waiting on others, and what to pick up next."
       refreshing={q.isRefreshing} updatedAt={q.updatedAt} onRefresh={refresh}>
       <div className="px-6 py-5 space-y-5">
+        {/* First visit: something useful to look at before we ask anything. */}
+        {!prefs.onboarded && widgets.picks()}
         {!prefs.onboarded && <WelcomeFlow ws="contributor" />}
         <PriorityDeadlines />
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
@@ -369,6 +371,7 @@ function CommandCenter() {
     workApi.access({ autotrack: true }).then((r) => {
       invalidate(keys.access());
       if (r.autoTracked?.length) {
+        refreshActive((key) => key === keys.access()); // stop offering "Manage" for repos just added
         toast.success(`Now managing ${r.autoTracked.length} repo${r.autoTracked.length === 1 ? '' : 's'} you maintain on GitHub`);
         onTracked();
       }
@@ -430,7 +433,8 @@ function CommandCenter() {
       refreshing={q.isRefreshing} updatedAt={q.updatedAt} onRefresh={refresh}
       actions={<AddRepo onAdded={onTracked} />}>
       <div className="px-6 py-5 space-y-5">
-        {!prefs.onboarded && <WelcomeFlow ws="maintainer" setup={<AddRepo onAdded={onTracked} />} />}
+        {/* First visit: setup first only when there is no queue to show yet. */}
+        {!prefs.onboarded && q.data && !actions.length && <WelcomeFlow ws="maintainer" setup={<AddRepo onAdded={onTracked} />} />}
         <AwayBanner />
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
           <Stat label="Waiting on you" value={known ? actions.length : null} color={STATE[actions.length ? 'amber' : 'green']} />
@@ -486,6 +490,7 @@ function CommandCenter() {
             {side}
           </div>
         </div>
+        {!prefs.onboarded && actions.length > 0 && <WelcomeFlow ws="maintainer" setup={<AddRepo onAdded={onTracked} />} />}
       </div>
     </Page>
   );

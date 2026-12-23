@@ -99,6 +99,14 @@ function dropPrefix(prefix: string) {
     sharedDropPrefix(prefix);
 }
 
+/** After account deletion: drop every in-memory answer keyed by this person (the shared tier is cleared with the account). */
+export function forgetUser(user: { id: string; username: string }) {
+    const login = user.username.toLowerCase();
+    for (const tier of [store, sharedReads, inflight]) {
+        for (const key of tier.keys()) if (key.includes(login) || key.includes(user.id.toLowerCase())) tier.delete(key);
+    }
+}
+
 /** Drop cached views of a repo (webhook, or after the user writes to GitHub). */
 export function invalidateRepo(owner: string, repo: string) {
     const r = `${owner}/${repo}`.toLowerCase();

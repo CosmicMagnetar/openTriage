@@ -77,7 +77,7 @@ describe('opportunity ranking', () => {
         const bounty = scoreOpportunity(opp({ id: 'b', kind: 'bounty', tags: ['paid', 'bounty'], reward: '$50' }), me, goals({ goals: ['paid'] }), EMPTY_FEEDBACK, TODAY)!;
         const event = scoreOpportunity(opp({ id: 'e', kind: 'event' }), me, goals({ goals: ['paid'] }), EMPTY_FEEDBACK, TODAY)!;
         expect(bounty.score).toBeGreaterThan(event.score);
-        expect(bounty.reasons[0]).toBe('Paid bounty');
+        expect(bounty.reasons[0]).toBe('Has a bounty');
     });
     it('a deadline in two weeks is urgent and shown', () => {
         const r = scoreOpportunity(opp({ nextDeadline: { name: 'Applications close', date: '2026-12-05' } }), me, goals(), EMPTY_FEEDBACK, TODAY)!;
@@ -94,7 +94,7 @@ describe('opportunity ranking', () => {
 
 describe('issues and inputs', () => {
     it('goal boosts: bounty label for paid, GSoC org for mentorship, size match', () => {
-        expect(issueGoalBoost(['💎 Bounty', '$100'], null, goals({ goals: ['paid'] }))).toEqual({ boost: 15, why: 'Paid bounty' });
+        expect(issueGoalBoost(['💎 Bounty', '$100'], null, goals({ goals: ['paid'] }))).toEqual({ boost: 15, why: 'Has a bounty' });
         expect(issueGoalBoost(['bug'], proj({ programs: ['gsoc-2026'] }), goals({ goals: ['mentorship'] })).why).toBe('GSoC 2026 org');
         expect(issueGoalBoost(['good first issue'], null, goals({ issueSize: 'small' })).boost).toBe(6);
         expect(issueGoalBoost(['bug'], null, goals()).boost).toBe(0);

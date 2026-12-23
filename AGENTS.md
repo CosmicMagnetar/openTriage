@@ -24,6 +24,7 @@ OpenTriage is a personal hub for open source. Contributors find repos, issues, p
 | [backend-ts/src/app/api/](backend-ts/src/app/api/) | API routes, one folder per area. Opportunities are read from `programs/` (+ `calendar.ics`), the daily sync trigger is `internal/opportunities/sync/`, maintainer tools are under `maintainer/` | yes |
 | [backend-ts/src/lib/coordination/](backend-ts/src/lib/coordination/) | Pure rules: triage, pickup assessment, next actions, responsiveness, similarity. No I/O; unit-tested | yes |
 | [backend-ts/src/lib/github/](backend-ts/src/lib/github/) | GitHub access: `route-helpers.ts` (auth + per-user client), `services.ts` (cached builders), `graphql.ts`, `workspace.ts` | yes |
+| [backend-ts/src/lib/account/](backend-ts/src/lib/account/) | Account deletion: removes every row about a user, revokes GitHub access | yes |
 | [backend-ts/src/lib/opportunities/](backend-ts/src/lib/opportunities/) | Daily opportunities sync: `sync.ts`, pure `normalize.ts`, one file per source in `adapters/` | yes |
 | [backend-ts/src/lib/maintainer/](backend-ts/src/lib/maintainer/) | Maintainer hub: community + rising contributors, docs checklist, repo to-do (`todo.ts`), funding eligibility (`funding.ts`), built-in replies | yes |
 | [backend-ts/src/lib/projects/](backend-ts/src/lib/projects/) | Open-source projects directory: pure source adapters + merge (`sources.ts`), storage and daily sync (`store.ts`) | yes |

@@ -1,4 +1,5 @@
-import { Github, Shield, Zap, Users, Check } from 'lucide-react';
+import { Github, GitPullRequest, Search, Shield, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import Logo from './Logo';
 import { GITHUB_LOGIN_URL } from '../lib/config';
 
@@ -8,9 +9,9 @@ const AuthPage = () => {
   };
 
   const features = [
-    { icon: Zap, text: 'AI-powered issue triage' },
-    { icon: Users, text: 'Find mentors & grow' },
-    { icon: Shield, text: 'Track contributions' }
+    { icon: Search, text: 'Find issues that are free to pick up' },
+    { icon: Users, text: 'See who is waiting on you' },
+    { icon: GitPullRequest, text: 'Track your pull requests' }
   ];
 
   return (
@@ -25,7 +26,7 @@ const AuthPage = () => {
             </div>
             <h1 className="text-2xl font-bold text-[hsl(210,11%,95%)]">OpenTriage</h1>
             <p className="text-[hsl(210,11%,55%)] text-center text-sm mt-2">
-              AI-powered open source contribution platform
+              Grow in open source, one clear next step a day
             </p>
           </div>
 
@@ -54,15 +55,15 @@ const AuthPage = () => {
           {/* Trust Indicator */}
           <div className="mt-6 pt-6 border-t border-[hsl(220,13%,12%)]">
             <div className="flex items-center justify-center gap-2 text-[hsl(210,11%,45%)]">
-              <Shield className="w-4 h-4" />
-              <span className="text-xs">Secure OAuth 2.0 • Read-only access</span>
+              <Shield className="w-4 h-4 shrink-0" />
+              <span className="text-xs">GitHub will ask for read and write access to your repositories. OpenTriage writes only when you press a button.</span>
             </div>
           </div>
         </div>
 
         {/* Footer */}
         <p className="text-center text-xs text-[hsl(210,11%,35%)] mt-6">
-          By signing in, you agree to our terms of service
+          <Link to="/privacy" className="underline">What we store</Link> · <Link to="/data-deletion" className="underline">How to delete it</Link>
         </p>
       </div>
     </div>

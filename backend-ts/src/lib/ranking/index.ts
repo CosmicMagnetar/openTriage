@@ -236,7 +236,7 @@ export function scoreOpportunity(p: Opp, me: Me, goals: Goals, fb: Feedback, tod
     let g = 0; let gWhy: string | null = null;
     const mentorship = kind === "program" && (tags.includes("mentorship") || /gsoc|lfx|outreachy|summer of code|mentorship/i.test(p.name));
     if (goals.goals.includes("mentorship") && mentorship) { g += 20; gWhy = "Mentorship, as you asked"; }
-    if (goals.goals.includes("paid") && (kind === "bounty" || p.stipend || tags.includes("paid"))) { g += 20; gWhy ??= kind === "bounty" ? "Paid bounty" : "Paid stipend"; }
+    if (goals.goals.includes("paid") && (kind === "bounty" || p.stipend || tags.includes("paid"))) { g += 20; gWhy ??= kind === "bounty" ? "Has a bounty" : "Paid stipend"; }
     const fnd = foundationMatch(goals.foundations, { org: p.org, tags: p.tags });
     if (fnd) { g += 10; gWhy ??= `${titleCase(fnd)} program`; }
     if (goals.goals.includes("resume") && kind === "program") g += 6;
@@ -281,7 +281,7 @@ const SIZE_LABELS: Record<string, RegExp> = {
 
 export function issueGoalBoost(labels: string[], project: OssProject | null, goals: Goals): { boost: number; why: string | null } {
     const text = labels.join(" | ");
-    if (goals.goals.includes("paid") && /bounty|💎|💰|\$\d/i.test(text)) return { boost: 15, why: "Paid bounty" };
+    if (goals.goals.includes("paid") && /bounty|💎|💰|\$\d/i.test(text)) return { boost: 15, why: "Has a bounty" };
     if (goals.goals.includes("mentorship") && project && (project.programs.some((x) => x.startsWith("gsoc")) || project.programs.includes("lfx"))) {
         const g = project.programs.find((x) => x.startsWith("gsoc-"));
         return { boost: 10, why: g ? `GSoC ${g.slice(5)} org` : "LFX mentorship project" };

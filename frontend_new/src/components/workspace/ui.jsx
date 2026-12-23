@@ -212,6 +212,16 @@ export const REVIEW = {
   REVIEW_REQUIRED: { label: 'Review required', color: 'blue' },
 };
 
+/** The rules speak to other people; when the stale claim is yours, speak to you instead. */
+export function actionText(action, me) {
+  const mine = action.type === 'stale_claim' && me && action.waitingOn?.login?.toLowerCase() === me.toLowerCase();
+  if (!mine) return { reason: action.reason, suggestion: action.suggestion };
+  return {
+    reason: `You claimed this, and there has been no activity from you for ${Math.floor(action.waitingDays)} days.`,
+    suggestion: "Post a short update if you're still on it, or say you're stepping back so someone else can pick it up.",
+  };
+}
+
 export function waitingOnLabel(w, me) {
   if (!w) return '';
   if (w.kind === 'maintainers') return 'maintainers';
@@ -382,7 +392,7 @@ export function Page({ title, count, subtitle, actions, toolbar, refreshing, upd
       <header className="page-head shrink-0 border-b border-[var(--line)] px-8 pt-6 pb-4">
         <div className="flex flex-wrap items-center gap-3 min-h-[32px]">
           {Icon && <span className="chip chip-lg"><Icon /></span>}
-          <h1 className="fs-24 font-semibold tracking-tight">{title}</h1>
+          <h1 className="fs-24 font-semibold tracking-tight min-w-0 [overflow-wrap:anywhere]">{title}</h1>
           {count !== undefined && <span className="mono fs-13 text-[var(--muted)]"><LiveNumber value={count} delta={false} /></span>}
           {onRefresh && (
             <button onClick={onRefresh} title="Refresh (r)"
@@ -391,7 +401,7 @@ export function Page({ title, count, subtitle, actions, toolbar, refreshing, upd
               {updatedAt ? (timeAgo(new Date(updatedAt).toISOString()) === 'now' ? 'Updated just now' : `Updated ${timeAgo(new Date(updatedAt).toISOString())} ago`) : ''}
             </button>
           )}
-          {actions && <div className="ml-auto flex items-center gap-2 max-sm:ml-0 max-sm:w-full">{actions}</div>}
+          {actions && <div className="ml-auto flex items-center gap-2 max-sm:ml-0 max-sm:w-full max-sm:flex-wrap">{actions}</div>}
         </div>
         {subtitle && <p className="fs-13-5 text-[var(--text-2)] mt-1.5 max-w-3xl">{subtitle}</p>}
         {toolbar && <div className="mt-4 flex flex-wrap items-center gap-2">{toolbar}</div>}

@@ -100,6 +100,23 @@ export function invalidate(prefix) {
   for (const key of [...entries.keys()]) {
     if (key.startsWith(prefix)) write(key, { updatedAt: 0 });
   }
+  expireStored((key) => key.startsWith(prefix));
+}
+
+/** Expire the saved copies too, or a page reload would bring the old data back as fresh. */
+function expireStored(test) {
+  const base = `${STORAGE_PREFIX}${scope}:`;
+  try {
+    // Rewriting an existing key keeps its place, so walking by index is safe.
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k?.startsWith(base) || !test(k.slice(base.length))) continue;
+      const saved = JSON.parse(localStorage.getItem(k));
+      localStorage.setItem(k, JSON.stringify({ ...saved, updatedAt: 0 }));
+    }
+  } catch {
+    /* unavailable or corrupt storage: read() copes with both */
+  }
 }
 
 /**
@@ -117,6 +134,7 @@ export function markStale(test) {
   for (const key of [...entries.keys()]) {
     if (!active.has(key) && test(key)) write(key, { updatedAt: 0 });
   }
+  expireStored((key) => !active.has(key) && test(key));
 }
 
 export function clearQueryCache() {

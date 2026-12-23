@@ -133,11 +133,6 @@ export default function FindWorkPage() {
       )}
       {mode === 'for' && (
         <div className="px-5 pt-3">
-          <ContributorRange search={(label, language) => {
-            const next = { label, language, q: '', repo: '', newcomer: 'false' };
-            setDraft(next);
-            apply(next);
-          }} />
           <GoalsStrip />
         </div>
       )}
@@ -184,6 +179,16 @@ export default function FindWorkPage() {
             );
           })}
         </Stagger>
+      )}
+      {/* After the list: issues come first, ways to search for other ones second. */}
+      {mode === 'for' && !q.isLoading && (
+        <div className="px-5 py-3 border-t border-[var(--line-soft)]">
+          <ContributorRange search={(label, language) => {
+            const next = { label, language, q: '', repo: '', newcomer: 'false' };
+            setDraft(next);
+            apply(next);
+          }} />
+        </div>
       )}
       </>}
     </Page>
