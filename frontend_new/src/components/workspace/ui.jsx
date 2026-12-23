@@ -380,7 +380,7 @@ export function Page({ title, count, subtitle, actions, toolbar, refreshing, upd
   return (
     <div className="h-full flex flex-col min-w-0" style={h ? { '--hue': h } : undefined}>
       <header className="page-head shrink-0 border-b border-[var(--line)] px-8 pt-6 pb-4">
-        <div className="flex items-center gap-3 min-h-[32px]">
+        <div className="flex flex-wrap items-center gap-3 min-h-[32px]">
           {Icon && <span className="chip chip-lg"><Icon /></span>}
           <h1 className="fs-24 font-semibold tracking-tight">{title}</h1>
           {count !== undefined && <span className="mono fs-13 text-[var(--muted)]"><LiveNumber value={count} delta={false} /></span>}
@@ -391,7 +391,7 @@ export function Page({ title, count, subtitle, actions, toolbar, refreshing, upd
               {updatedAt ? (timeAgo(new Date(updatedAt).toISOString()) === 'now' ? 'Updated just now' : `Updated ${timeAgo(new Date(updatedAt).toISOString())} ago`) : ''}
             </button>
           )}
-          <div className="ml-auto flex items-center gap-2">{actions}</div>
+          {actions && <div className="ml-auto flex items-center gap-2 max-sm:ml-0 max-sm:w-full">{actions}</div>}
         </div>
         {subtitle && <p className="fs-13-5 text-[var(--text-2)] mt-1.5 max-w-3xl">{subtitle}</p>}
         {toolbar && <div className="mt-4 flex flex-wrap items-center gap-2">{toolbar}</div>}

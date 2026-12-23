@@ -52,8 +52,8 @@ function AddRepo({ onAdded }) {
     }
   };
   return (
-    <form onSubmit={submit} className="flex items-center gap-1.5">
-      <Input value={value} onChange={(e) => setValue(e.target.value)} placeholder="owner/repo you maintain" className="w-56" />
+    <form onSubmit={submit} className="flex items-center gap-1.5 w-full sm:w-auto">
+      <Input value={value} onChange={(e) => setValue(e.target.value)} placeholder="owner/repo you maintain" className="flex-1 min-w-0 sm:flex-none sm:w-56" />
       <Button disabled={busy || !value}><Plus className="w-3.5 h-3.5" /> Track</Button>
     </form>
   );
@@ -419,6 +419,8 @@ function CommandCenter() {
     },
     queue: () => null,
   };
+  // With no repositories tracked there is nothing to count: show a dash, not a zero that reads as "all clear".
+  const known = Boolean(q.data) && !q.data.hint;
   const side = widgetsFor(prefs, 'maintainer').map((id) => widgets[id]?.()).filter(Boolean);
   let at = -1;
 
@@ -431,10 +433,10 @@ function CommandCenter() {
         {!prefs.onboarded && <WelcomeFlow ws="maintainer" setup={<AddRepo onAdded={onTracked} />} />}
         <AwayBanner />
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-          <Stat label="Waiting on you" value={q.data ? actions.length : null} color={STATE[actions.length ? 'amber' : 'green']} />
-          <Stat label="Longest wait (days)" value={q.data ? Math.floor(oldest) : null} hint="How long the oldest item in your queue has waited" />
-          <Stat label="First-time contributors" value={inbox.data ? inboxRows.filter((r) => r.authorIsNewcomer).length : null} color={STATE.purple} onClick={() => navigate('/dashboard/inbox')} />
-          <Stat label="Open pull requests" value={prs.data ? prRows.length : null} onClick={() => navigate('/dashboard/prs')} />
+          <Stat label="Waiting on you" value={known ? actions.length : null} color={STATE[actions.length ? 'amber' : 'green']} />
+          <Stat label="Longest wait (days)" value={known ? Math.floor(oldest) : null} hint="How long the oldest item in your queue has waited" />
+          <Stat label="First-time contributors" value={known && inbox.data ? inboxRows.filter((r) => r.authorIsNewcomer).length : null} color={STATE.purple} onClick={() => navigate('/dashboard/inbox')} />
+          <Stat label="Open pull requests" value={known && prs.data ? prRows.length : null} onClick={() => navigate('/dashboard/prs')} />
         </div>
 
         <SinceAway items={since} onOpen={(a) => open(toItem(a))} total={actions.length} />
@@ -479,7 +481,7 @@ function CommandCenter() {
             })}
           </Card>
           <div className="space-y-4">
-            {q.data && <WorkloadCard actions={actions} />}
+            {known && <WorkloadCard actions={actions} />}
             <YourGitHubRepos onTracked={onTracked} />
             {side}
           </div>

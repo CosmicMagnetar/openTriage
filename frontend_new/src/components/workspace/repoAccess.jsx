@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { keys, workApi } from '../../services/workApi';
 import { invalidate, useQuery } from '../../lib/query';
 import { GITHUB_LOGIN_URL } from '../../lib/config';
-import { Button, Card, Tag } from './ui';
+import { Button, Card, ErrorLine, Tag } from './ui';
 
 export const ROLE_LABEL = { owner: 'Owner', admin: 'Admin', maintain: 'Maintain', push: 'Write' };
 const ROLE_COLOR = { owner: 'green', admin: 'blue', maintain: 'purple', push: 'gray' };
@@ -43,6 +43,18 @@ export function YourGitHubRepos({ onTracked, limit = 5, title = 'Your repos on G
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const d = access.data;
+  // A failed lookup must not look like "you maintain nothing".
+  if (!d && access.error) {
+    return (
+      <Card title={title} bodyClass="">
+        <ErrorLine message="Could not read your repositories from GitHub." onRetry={access.refresh} />
+        <p className="px-5 pb-4 -mt-1 fs-12-5 text-[var(--muted)]">
+          If this keeps happening, your GitHub access may have ended.{' '}
+          <a href={GITHUB_LOGIN_URL} className="text-[var(--link)] hover:underline">Reconnect GitHub</a>
+        </p>
+      </Card>
+    );
+  }
   if (!d) return null;
   // Suggest only repos you'd plausibly manage: not forks, not archived, pushed in the last year.
   const untracked = d.repos.filter((r) => !r.tracked && !r.archived && !r.fork

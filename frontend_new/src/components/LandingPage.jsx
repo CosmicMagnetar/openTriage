@@ -1104,8 +1104,8 @@ const LandingPage = () => {
             {/* CTA */}
             <section className="py-24 px-4 bg-[#0f0f12]/30">
                 <div className="max-w-4xl mx-auto text-center">
-                    <h2 className="text-3xl md:text-4xl font-bold text-[#ececef] mb-4">Ready to Transform Your Workflow?</h2>
-                    <p className="text-[#8c8c95] mb-8">Join thousands of developers using OpenTriage.</p>
+                    <h2 className="text-3xl md:text-4xl font-bold text-[#ececef] mb-4">Find your next contribution</h2>
+                    <p className="text-[#8c8c95] mb-8">Sign in with GitHub to see issues that fit you, or the reviews waiting on you.</p>
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                         <button onClick={handleLogin} className="inline-flex items-center gap-2 px-8 py-4 bg-[#57ab5a] text-black rounded-lg font-semibold text-lg hover:bg-[#4a944d] transition-colors">
                             <Github className="w-5 h-5" />

@@ -22,6 +22,7 @@ The UI must stay consistent and uncluttered. Every new screen reuses what exists
 ## Data
 - Use `useQuery(key, fetcher, { staleMs })` from `src/lib/query.js`. It returns cached data instantly and refreshes in the background.
 - Show a skeleton **only** when there is no cached data at all. Never replace visible data with a spinner.
+- Read `error` as well as `data`. A widget that returns `null` when data is missing hides failures, and a `0` for something never loaded reads as "all clear": show `ErrorLine`, or pass `null` to `Stat` for a dash.
 
 ## Keep it uncluttered
 - One primary action per row or card. Secondary details behind a click or hover.
