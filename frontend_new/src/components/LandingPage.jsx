@@ -516,7 +516,7 @@ const LandingPage = () => {
         { icon: Compass, name: 'No key required', description: 'Find work, check availability and triage with GitHub data.', color: 'green' },
         { icon: Cpu, name: 'On your device', description: 'Draft a small fix in a supported browser with an installed model.', color: 'blue' },
         { icon: Bot, name: 'Your own provider', description: 'Choose a model in Settings. Your provider may charge for requests.', color: 'purple' },
-        { icon: Workflow, name: 'Local workshop', description: 'Approve Claude Code sessions and project tests in your terminal.', color: 'orange' },
+        { icon: Workflow, name: 'Local workshop', description: 'Chat with the coding harness you already use. Approve access in your terminal.', color: 'orange' },
     ];
 
     return (

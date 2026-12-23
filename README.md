@@ -12,16 +12,18 @@
 | --- | --- |
 | Find a first issue | **Find work** recommends projects and issues using GitHub activity and your goals. Search by language, label or repository. |
 | Avoid duplicating work | **Issue detail** shows claims, overlap and pickup advice. Check with the maintainer when ownership is unclear. |
-| Understand the code | **Repo lens** maps the project, setup instructions and likely starting points. |
+| Understand the code | **Repo lens** maps the project, setup instructions and likely starting points. With your own AI key, a report explains the architecture, risks and test gaps from the source, with links to the lines it quotes. |
 | Enter a contest | Under **Opportunities → Contests**, filter open-source Devpost listings by tags or prize, track deadlines and copy a team invite. Register and submit with the organizer. Record progress and team notes under My programs. |
 | Run a challenge | In the maintainer **Workshop**, draft a GitHub issue with a UTC deadline, eligibility rules and tests. Review and publish it on GitHub, then apply the `opentriage-challenge` label for discovery. |
+| Plan an issue or review a pull request | Open the item and run the AI report. It lists relevant files, a likely cause or what could break, and tests to write. Nothing is posted to GitHub. |
+| Use your coding harness | **Workshop** chats with a coding harness installed on your computer, such as Claude Code, Codex, Gemini CLI or OpenCode. Chats start read-only. Any harness that speaks the [Agent Client Protocol](https://agentclientprotocol.com) can be added. |
 | Try a fix | **Workshop** drafts a small change from a snippet and a failing case. Run tests in a trusted local checkout. |
 | Unblock a contributor | **Command center**, **Triage** and **Pull requests** surface waiting reviews, stalled claims and priority reasons. |
 | Improve project health | **Community** and **Repo to-do** help maintainers spot newcomers and missing documentation. |
 
 ## Choose your model
 
-Discovery, pickup advice and review queues work without a paid model. Workshop defaults to the built-in browser model where supported. If a download is needed, you decide when to start it. For cloud requests, choose a provider and add your own key under Settings → AI. You pay that provider. Local sessions use your own Claude Code installation and account.
+Discovery, pickup advice and review queues work without a paid model. Workshop defaults to the built-in browser model where supported. If a download is needed, you decide when to start it. For cloud requests, choose a provider and add your own key under Settings → AI. You pay that provider. Harness chats use the harness and account already set up on your computer, and that harness sends your code to its own model provider.
 
 Model output is a draft. Review it and run the test before proposing a change. Never paste secrets into a task or publish private logs.
 

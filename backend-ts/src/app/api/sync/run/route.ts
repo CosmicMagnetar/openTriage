@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { runMaintainerSync, runContributorSync, syncContributorPRsDirect } from "@/lib/sync/github-sync";
+import { errorMessage } from "@/lib/errors";
 
 const SYNC_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -71,12 +72,12 @@ export async function POST(request: NextRequest) {
                 nextSyncIntervalMs: SYNC_INTERVAL_MS,
             });
 
-        } catch (syncError: any) {
+        } catch (syncError) {
             console.error(`[SyncRun] Error syncing for user ${user.id}:`, syncError);
 
             return NextResponse.json({
                 error: "Sync failed",
-                message: syncError.message || "Internal server error"
+                message: errorMessage(syncError) || "Internal server error"
             }, { status: 500 });
         } finally {
             // CRITICAL: Always remove from in-memory set, even on error

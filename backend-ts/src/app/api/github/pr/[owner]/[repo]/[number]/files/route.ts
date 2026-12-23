@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { Octokit } from "@octokit/rest";
+import { errorStatus } from "@/lib/errors";
 
 export async function GET(
     request: NextRequest,
@@ -60,10 +61,10 @@ export async function GET(
             total: files.length,
         });
 
-    } catch (error: any) {
+    } catch (error) {
         console.error("PR files fetch error:", error);
         
-        if (error.status === 404) {
+        if (errorStatus(error) === 404) {
             return NextResponse.json({ error: "PR not found" }, { status: 404 });
         }
         

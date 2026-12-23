@@ -39,6 +39,9 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Check locked dependencies for known advisories
         run: npm audit --audit-level=moderate
+      - name: Lint
+        if: matrix.app == 'backend-ts'
+        run: npm run lint
       - name: Backend rules, provider isolation and types
         if: matrix.app == 'backend-ts'
         run: |

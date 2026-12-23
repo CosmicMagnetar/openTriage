@@ -59,7 +59,7 @@ Cover every folder from the list in "folders" (except generated ones). 2-4 first
 }
 
 /** First JSON object in a reply (handles ```json fences and prose around it). */
-function firstJson(text: string): unknown {
+export function firstJson(text: string): unknown {
     const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/)?.[1];
     const src = fenced ?? text;
     const start = src.indexOf("{");

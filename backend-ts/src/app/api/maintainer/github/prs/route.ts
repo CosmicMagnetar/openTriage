@@ -15,6 +15,7 @@ import { createGitHubClient } from "@/lib/github-client";
 import { db } from "@/db";
 import { repositories } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { errorStatus } from "@/lib/errors";
 
 export async function GET(request: NextRequest) {
     try {
@@ -75,10 +76,10 @@ export async function GET(request: NextRequest) {
         });
 
         return NextResponse.json(prsResponse.data.items);
-    } catch (error: any) {
+    } catch (error) {
         console.error("GET /api/maintainer/github/prs error:", error);
 
-        if (error?.status === 403) {
+        if (errorStatus(error) === 403) {
             return NextResponse.json({
                 error: "GitHub API rate limit exceeded"
             }, { status: 429 });

@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { getIssuesWithTriage } from "@/lib/db/queries/issues";
 import { createGitHubClient } from "@/lib/github-client";
+import { errorMessage, errorStack } from "@/lib/errors";
 
 export async function GET(request: NextRequest) {
     try {
@@ -159,13 +160,13 @@ export async function GET(request: NextRequest) {
             pages: 0,
             limit,
         });
-    } catch (error: any) {
+    } catch (error) {
         console.error("[My Issues] Error:", error);
-        console.error("[My Issues] Error stack:", error?.stack);
-        console.error("[My Issues] Error message:", error?.message);
+        console.error("[My Issues] Error stack:", errorStack(error));
+        console.error("[My Issues] Error message:", errorMessage(error));
         return NextResponse.json({ 
             error: "Internal server error",
-            details: error?.message || "Unknown error"
+            details: errorMessage(error) || "Unknown error"
         }, { status: 500 });
     }
 }

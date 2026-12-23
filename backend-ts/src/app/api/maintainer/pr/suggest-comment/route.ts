@@ -56,7 +56,7 @@ Return ONLY the comment text, no explanations.`;
             commentType,
         });
 
-    } catch (error: any) {
+    } catch (error) {
         console.error("POST /api/maintainer/pr/suggest-comment error:", error);
         return NextResponse.json({ error: "Failed to generate suggestion" }, { status: 500 });
     }

@@ -13,6 +13,7 @@ import { db } from "@/db";
 import { users, profiles } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { fetchGitHubContributions } from "@/lib/github-contributions";
+import { errorMessage } from "@/lib/errors";
 
 export async function POST(request: NextRequest) {
     try {
@@ -45,9 +46,9 @@ export async function POST(request: NextRequest) {
                 per_page: 1, // We just need the total count
             });
             totalPRs = prSearchResult.total_count;
-        } catch (searchError: any) {
+        } catch (searchError) {
             console.error('PR search error:', searchError);
-            errors.push(`PR search: ${searchError.message}`);
+            errors.push(`PR search: ${errorMessage(searchError)}`);
         }
 
         // 3. Search for all issues authored by this user to get count
@@ -59,9 +60,9 @@ export async function POST(request: NextRequest) {
                 per_page: 1, // We just need the total count
             });
             totalIssues = issueSearchResult.total_count;
-        } catch (searchError: any) {
+        } catch (searchError) {
             console.error('Issue search error:', searchError);
-            errors.push(`Issue search: ${searchError.message}`);
+            errors.push(`Issue search: ${errorMessage(searchError)}`);
         }
 
         // 4. Update user's profile with GitHub stats
@@ -125,9 +126,9 @@ export async function POST(request: NextRequest) {
             message: `Synced contribution data for ${user.username}`
         });
 
-    } catch (error: any) {
+    } catch (error) {
         console.error("POST /api/sync/user-data error:", error);
-        return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
+        return NextResponse.json({ error: errorMessage(error) || "Internal server error" }, { status: 500 });
     }
 }
 
