@@ -10,13 +10,12 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { syncDb } from "@/lib/opportunities/remoteDb";
 
-export const PROVIDERS = ["anthropic", "openrouter", "openai", "gemini", "groq", "deepseek", "custom"] as const;
+export const PROVIDERS = ["anthropic", "openai", "gemini", "groq", "deepseek", "custom"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
 /** Defaults when the user doesn't pick a model. OpenAI needs an explicit model. */
 export const DEFAULT_MODEL: Record<Provider, string | null> = {
     anthropic: "claude-opus-5-5",
-    openrouter: "openrouter/auto",
     openai: null,
     gemini: "gemini-helium",
     groq: "openai/gpt-oss-120b",
@@ -31,7 +30,11 @@ export type Format = (typeof FORMATS)[number];
 /** Set only for `custom`. */
 export interface Endpoint { baseUrl: string; format: Format }
 export interface StoredKey extends Partial<Endpoint> { provider: Provider; model: string | null; apiKey: string }
-export interface KeyStatus extends Partial<Endpoint> { set: boolean; provider: Provider | null; model: string | null; last4: string | null }
+export interface KeyStatus extends Partial<Endpoint> {
+    set: boolean; provider: Provider | null; model: string | null; last4: string | null;
+    /** A key is stored, but for a provider that was removed. It is never used. */
+    unsupported?: true;
+}
 
 function secretKey(): Buffer {
     const secret = process.env.AI_KEY_SECRET || process.env.JWT_SECRET;
@@ -62,10 +65,9 @@ export function validKey(provider: Provider, apiKey: string): boolean {
     if (provider === "custom") return /^[\x21-\x7e]{1,500}$/.test(k);
     if (k.length < 20 || k.length > 300 || /\s/.test(k)) return false;
     if (provider === "anthropic") return k.startsWith("sk-ant-");
-    if (provider === "openrouter") return k.startsWith("sk-or-");
     if (provider === "groq") return k.startsWith("gsk_");
     if (provider === "gemini") return /^[\w.-]+$/.test(k) && !k.startsWith("sk-"); // Google has more than one key prefix
-    return k.startsWith("sk-");
+    return k.startsWith("sk-") && !k.startsWith("sk-or-"); // an OpenRouter key would go to the wrong company
 }
 
 let ensured: Promise<void> | null = null;
@@ -108,18 +110,21 @@ async function row(userId: string) {
     }
 }
 
+const known = (r: Row) => PROVIDERS.some((p) => p === r.provider);
+
 const endpointOf = (r: Row): Partial<Endpoint> =>
     r.provider === "custom" && r.base_url ? { baseUrl: r.base_url, format: r.format === "anthropic" ? "anthropic" : "openai" } : {};
 
 export async function keyStatus(userId: string): Promise<KeyStatus> {
     const r = await row(userId);
-    return r ? { set: true, provider: r.provider as Provider, model: r.model, last4: r.last4, ...endpointOf(r) } : { set: false, provider: null, model: null, last4: null };
+    if (!r || !known(r)) return { set: false, provider: null, model: null, last4: null, ...(r ? { unsupported: true as const } : {}) };
+    return { set: true, provider: r.provider as Provider, model: r.model, last4: r.last4, ...endpointOf(r) };
 }
 
 export async function loadKey(userId: string): Promise<StoredKey | null> {
     const r = await row(userId);
     // A provider this version doesn't know must not be sent to another one.
-    if (!r || !PROVIDERS.some((p) => p === r.provider)) return null;
+    if (!r || !known(r)) return null;
     try {
         return { provider: r.provider as Provider, model: r.model, apiKey: decrypt(r.secret), ...endpointOf(r) };
     } catch {

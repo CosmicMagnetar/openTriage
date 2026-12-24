@@ -1,5 +1,5 @@
 /**
- * GET    /api/me/ai-key                              { set, provider, model, last4, baseUrl?, format? } (never the key)
+ * GET    /api/me/ai-key                              { set, provider, model, last4, baseUrl?, format?, unsupported? } (never the key)
  * PUT    /api/me/ai-key { provider, apiKey, model?, baseUrl?, format? }  save (encrypted).
  *        baseUrl and format ("openai" | "anthropic") are for provider "custom" only.
  * DELETE /api/me/ai-key                              remove
@@ -10,7 +10,7 @@ import { DEFAULT_MODEL, FORMATS, PROVIDERS, deleteKey, keyStatus, saveKey, valid
 import { BlockedAddress, assertPublicHost, cleanBaseUrl } from "@/lib/ai/safeRequest";
 
 const NAME: Record<Exclude<Provider, "custom">, string> = {
-    anthropic: "an Anthropic", openrouter: "an OpenRouter", openai: "an OpenAI", gemini: "a Gemini", groq: "a Groq", deepseek: "a DeepSeek",
+    anthropic: "an Anthropic", openai: "an OpenAI", gemini: "a Gemini", groq: "a Groq", deepseek: "a DeepSeek",
 };
 
 export async function GET(request: NextRequest) {

@@ -15,7 +15,7 @@ let id = 0;
 beforeEach(() => {
     jest.clearAllMocks();
     (requireAuth as jest.Mock).mockResolvedValue({ user: { id: String(++id) } });
-    (loadKey as jest.Mock).mockResolvedValue({ provider: "openrouter", apiKey: "personal" });
+    (loadKey as jest.Mock).mockResolvedValue({ provider: "gemini", apiKey: "personal" });
 });
 
 test("rejects signed-out, incomplete and oversized requests before inference", async () => {
@@ -39,9 +39,9 @@ test.each(["{}", "partial", '{"code":"return a-b","reason":"ok","test":"ok"}'])(
 test("returns only reviewed fields and throttles repeats per user", async () => {
     const fix = { code: "return a+b", reason: "add", test: "assert add(1,1)==2" };
     (callModel as jest.Mock).mockResolvedValue({ text: JSON.stringify({ ...fix, extra: "ignored" }), model: "user-model" });
-    expect(await (await call()).json()).toEqual({ ...fix, model: "user-model", provider: "openrouter" });
+    expect(await (await call()).json()).toEqual({ ...fix, model: "user-model", provider: "gemini" });
     expect(loadKey).toHaveBeenCalledWith(String(id));
-    expect(callModel).toHaveBeenCalledWith({ provider: "openrouter", apiKey: "personal" }, expect.objectContaining({ maxTokens: 1800 }));
+    expect(callModel).toHaveBeenCalledWith({ provider: "gemini", apiKey: "personal" }, expect.objectContaining({ maxTokens: 1800 }));
     expect((await call()).status).toBe(429);
     expect(callModel).toHaveBeenCalledTimes(1);
 });

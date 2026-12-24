@@ -1,12 +1,13 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 
-const { saveAiKey, aiKey } = vi.hoisted(() => ({ saveAiKey: vi.fn(), aiKey: vi.fn() }));
+const { saveAiKey, aiKey, deleteAiKey } = vi.hoisted(() => ({ saveAiKey: vi.fn(), aiKey: vi.fn(), deleteAiKey: vi.fn() }));
 vi.mock('../../services/workApi', async (load) => {
   const real = await load();
-  return { ...real, workApi: { ...real.workApi, saveAiKey, aiKey } };
+  return { ...real, workApi: { ...real.workApi, saveAiKey, aiKey, deleteAiKey } };
 });
 
+import { invalidate } from '../../lib/query';
 import { AiKeySettings, PROVIDERS, providerName } from '../../components/workspace/aiAnalysis';
 
 const set = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -15,6 +16,8 @@ const button = () => screen.getByRole('button', { name: /key$/ });
 beforeEach(() => {
   saveAiKey.mockReset().mockResolvedValue({});
   aiKey.mockReset().mockResolvedValue({ set: false });
+  deleteAiKey.mockReset().mockResolvedValue({});
+  invalidate('ai-key');
 });
 
 it('every preset links to its own key page', () => {
@@ -53,6 +56,15 @@ it('presets send no address', async () => {
   set('API key', 'x'.repeat(30));
   fireEvent.click(button());
   await vi.waitFor(() => expect(saveAiKey).toHaveBeenCalledWith({ provider: 'gemini', apiKey: 'x'.repeat(30), model: undefined }));
+});
+
+it('explains a saved key for a removed provider and lets you remove it', async () => {
+  aiKey.mockResolvedValue({ set: false, provider: null, unsupported: true });
+  render(<AiKeySettings />);
+  expect(await screen.findByText(/no longer supports, so it isn't used/)).toBeVisible();
+  expect(button()).toHaveTextContent('Save key');
+  fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+  await vi.waitFor(() => expect(deleteAiKey).toHaveBeenCalled());
 });
 
 it('names the saved provider', () => {

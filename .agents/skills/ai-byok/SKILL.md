@@ -9,7 +9,7 @@ description: Change the bring-your-own-key AI features (key storage, providers, 
 - `backend-ts/src/lib/ai/byok.ts`: AES-256-GCM key encryption (secret: `AI_KEY_SECRET`, else derived from `JWT_SECRET`), `user_ai_keys` table, `validKey` per provider, `DEFAULT_MODEL`. `base_url` and `format` are set only for `custom`.
 - `lib/ai/callModel.ts`: one request per provider.
   - **Anthropic** uses the official `@anthropic-ai/sdk` with `claude-opus-5-5`, explicit `output_config.effort: "medium"`, and server-side refusal fallback (`betas: ["server-side-fallback-2026-07-01"]`, `fallbacks: "default"`). It handles `stop_reason` `refusal` and `max_tokens`, and maps typed SDK errors to readable messages.
-  - **OpenRouter, OpenAI, Gemini, Groq, DeepSeek** use OpenAI-style chat completions. `CHAT` holds each base URL and the name of its output limit.
+  - **OpenAI, Gemini, Groq, DeepSeek** use OpenAI-style chat completions. `CHAT` holds each base URL and the name of its output limit.
   - **Custom** is an address the user typed, in OpenAI format (`<base>/chat/completions`) or Anthropic format (`<base>/v1/messages`, no Claude beta options).
 - `lib/ai/safeRequest.ts`: every request except the Anthropic SDK's. HTTPS only, public addresses only, no redirects, capped size and time.
 - `lib/analysis/` (tested in `__tests__/lib/analysis.test.ts`):
@@ -23,12 +23,13 @@ description: Change the bring-your-own-key AI features (key storage, providers, 
   - `GET/PUT/DELETE /api/me/ai-key` (never returns the key, only `last4`).
   - `POST /api/ai/analysis` with `{repo, kind: "repo"|"issue"|"pr", number?, quick?, fresh?, check?, seen?}`. 200 report, 202 `{working, stage}` (ask again with `check`, and `seen` set to the stage already shown, so a new stage is answered at once), 410 run lost, 412 no key, 429 another report is running.
 - To add a preset: `PROVIDERS`, `DEFAULT_MODEL` and `validKey` in `byok.ts`, `CHAT` in `callModel.ts`, `NAME` in the ai-key route, and `PROVIDERS` in `aiAnalysis.jsx` (name, default model, key link). Take the model name from the provider's own docs: names retire often.
+- To remove a preset, delete it from the same places. Saved keys for it stay encrypted in `user_ai_keys` but are never used: `loadKey` returns null, and `keyStatus` answers `{ set: false, unsupported: true }` so Settings can explain it. OpenRouter was removed this way in December 2026.
 - UI: `DeepAnalysis.jsx` in Repo lens and in issue and PR panels. `AiKeySettings` (`aiAnalysis.jsx`) is in Settings `#ai`.
 
 ## Rules
 - **Nothing depends on AI.** Every AI feature has a no-key path that says where to add a key.
 - **The key never leaves the server unencrypted** and is used only for that user's requests. Don't log it, and don't put it in cache keys.
-- **Cache per user, commit and model.** Never share a report between users: the reader picks the model, and an OpenRouter preset can carry instructions, so one user could plant text for others.
+- **Cache per user, commit and model.** Never share a report between users: the reader picks the model and can point a custom address at any server, so one user could plant text for others.
 - **No claim without a quote.** Findings whose quoted code is not in the files that were read are dropped, and the page says how many.
 - **A typed address is untrusted.** Call it only through `postJson`. The check runs inside the connection's own DNS lookup, so a second DNS answer can't swap in a private address. Never use `fetch` for it, and never show the provider's response text in an error.
 - **Changing the address needs the key again.** Otherwise a changed address could be sent a key saved for another service.

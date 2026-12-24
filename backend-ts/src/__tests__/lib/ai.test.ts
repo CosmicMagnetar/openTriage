@@ -28,7 +28,7 @@ describe('keys', () => {
     it('checks key shapes per provider', () => {
         expect(validKey('anthropic', 'sk-ant-api03-' + 'x'.repeat(30))).toBe(true);
         expect(validKey('anthropic', 'sk-or-v1-' + 'x'.repeat(30))).toBe(false);
-        expect(validKey('openrouter', 'sk-or-v1-' + 'x'.repeat(30))).toBe(true);
+        for (const p of ['openai', 'deepseek'] as const) expect(validKey(p, 'sk-or-v1-' + 'x'.repeat(30))).toBe(false);
         expect(validKey('openai', 'sk-proj-' + 'x'.repeat(30))).toBe(true);
         expect(validKey('openai', 'short')).toBe(false);
         expect(validKey('openai', 'sk-has space ' + 'x'.repeat(30))).toBe(false);
