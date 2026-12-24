@@ -33,5 +33,6 @@ The UI must stay consistent and uncluttered. Every new screen reuses what exists
 - **Issues before questions.** Setup questions (goals, welcome) stay closed or sit below real issues. Exception: a maintainer with an empty queue sees setup first.
 - **No unproven claims.** The landing tour lives in `components/landingDemo.jsx`; show only shipped features and no invented results. `issuesFirst.test.jsx` checks it.
 - **Query keys must be unique** in `workApi.js` `keys`: a repeated name silently replaces the first one, and two pages then share the wrong cached data. `cacheKeys.test.js` checks it.
+- **Changed what a query key holds? Give it a new name.** Browsers keep saved data across releases, so reusing an old name feeds old-shaped data to the new page. It crashes before it can refresh, and reloading doesn't help (`repoContext.test.jsx`).
 - **New stored data about a person?** Update `PrivacyPage.jsx` and `backend-ts/src/lib/account/delete.ts` in the same PR.
 - **Browser storage keys start with `ot:`**, so account deletion can clear them without touching other apps on localhost.
