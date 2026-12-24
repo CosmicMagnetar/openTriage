@@ -30,6 +30,8 @@ export interface BountyRepo {
     closedPRs: { merged_at: string | null }[];
 }
 
+const MIN_STARS = 20;
+const MIN_AGE_DAYS = 90;
 const DAYS = (from: string, today: string) => (Date.parse(today) - Date.parse(from)) / 86_400_000;
 
 /** Day the repo last merged a pull request, or null. */
@@ -42,15 +44,42 @@ export function lastMerge(repo: BountyRepo): string | null {
  * A bounty is only worth someone's time if the repo actually merges work, so
  * this looks at merged pull requests, not at stars or pushes (both are easy to fake).
  */
-export function bountyRepoProblem(repo: BountyRepo, today: string, minStars = 20): string | null {
+export function bountyRepoProblem(repo: BountyRepo, today: string, minStars = MIN_STARS): string | null {
     if (repo.stars < minStars) return "too few stars";
-    if (DAYS(repo.createdAt, today) < 90) return "repo is newer than 90 days";
+    if (DAYS(repo.createdAt, today) < MIN_AGE_DAYS) return "repo is newer than 90 days";
     const merged = lastMerge(repo);
     if (!merged) return "no recently merged pull requests";
     if (DAYS(merged, today) > 90) return "nothing merged in 90 days";
     const accepted = repo.closedPRs.filter((p) => p.merged_at).length;
     if (repo.closedPRs.length >= 50 && accepted / repo.closedPRs.length < 0.05) return "almost every pull request is closed unmerged";
     return null;
+}
+
+/** The parts of a GitHub repository search result we use. */
+export interface RepoFacts {
+    full_name: string;
+    private: boolean;
+    archived: boolean;
+    stargazers_count: number;
+    created_at: string;
+    license: { spdx_id: string | null } | null;
+}
+
+/** Searches that look up every repo behind these issues, many repos per search. */
+export function bountyRepoQueries(items: BountyIssue[], perSearch = 40): string[] {
+    const repos = [...new Set(items.map(repoOf))];
+    const out: string[] = [];
+    for (let i = 0; i < repos.length; i += perSearch) {
+        out.push(`${repos.slice(i, i + perSearch).map((r) => `repo:${r}`).join(" ")} fork:true`);
+    }
+    return out;
+}
+
+/** Open source, active and old enough to be worth reading its pull requests. */
+export function bountyCandidate(r: RepoFacts, today: string): boolean {
+    const licence = r.license?.spdx_id;
+    return !r.private && !r.archived && !!licence && licence !== "NOASSERTION"
+        && r.stargazers_count >= MIN_STARS && DAYS(r.created_at, today) >= MIN_AGE_DAYS;
 }
 
 /** One opportunity per repo with open bounties; repos that look like bait or are abandoned are dropped. */
