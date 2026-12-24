@@ -17,13 +17,13 @@
 | Run a challenge | In the maintainer **Workshop**, draft a GitHub issue with a UTC deadline, eligibility rules and tests. Review and publish it on GitHub, then apply the `opentriage-challenge` label for discovery. |
 | Plan an issue or review a pull request | Open the item and run the AI report. It lists relevant files, a likely cause or what could break, and tests to write. Nothing is posted to GitHub. |
 | Use your coding harness | **Workshop** chats with a coding harness installed on your computer, such as Claude Code, Codex, Gemini CLI or OpenCode. Chats start read-only. Any harness that speaks the [Agent Client Protocol](https://agentclientprotocol.com) can be added. |
-| Try a fix | **Workshop** drafts a small change from a snippet and a failing case. Run tests in a trusted local checkout. |
+| Try a fix | **Workshop** drafts a small change from a snippet and a failing case, using the model built into your browser. It is free. Bigger changes go to your coding harness. Run tests in a trusted local checkout. |
 | Unblock a contributor | **Command center**, **Triage** and **Pull requests** surface waiting reviews, stalled claims and priority reasons. |
 | Improve project health | **Community** and **Repo to-do** help maintainers spot newcomers and missing documentation. |
 
 ## Choose your model
 
-Discovery, pickup advice and review queues work without a paid model. Workshop defaults to the built-in browser model where supported. If a download is needed, you decide when to start it. For cloud requests, choose a provider and add your own key under Settings → AI: Anthropic, Gemini, OpenAI, Groq, DeepSeek, or any public HTTPS address that speaks the OpenAI or Anthropic format. You pay that provider. Harness chats use the harness and account already set up on your computer, and that harness sends your code to its own model provider.
+Discovery, pickup advice and review queues work without a paid model. Small fixes in Workshop use only the model built into your browser, where it has one. If a download is needed, you decide when to start it. For bigger changes, connect your coding harness. For reports on repos, issues and pull requests, choose a provider and add your own key under Settings → AI: Anthropic, Gemini, OpenAI, Groq, DeepSeek, or any public HTTPS address that speaks the OpenAI or Anthropic format. You pay that provider. Harness chats use the harness already set up on your computer, with the subscription or API key it is signed in with, and that harness sends your code to its own model provider.
 
 Model output is a draft. Review it and run the test before proposing a change. Never paste secrets into a task or publish private logs.
 

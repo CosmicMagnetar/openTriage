@@ -18,7 +18,7 @@ description: Change the bring-your-own-key AI features (key storage, providers, 
   - `verify.ts` finds each quote in the source that was read. Line numbers come from there, never from the model.
   - `run.ts` does the reads and model calls. The first files are read while the model picks the others. `quick` skips the picking: one request, 16 files, `QUICK_CHARS`.
   - `jobs.ts` keeps one run per person and its `Stage`, which the page shows.
-- `lib/ai/text.ts`: `quoteUntrusted` and `firstJson`, shared by reports and Quick Fix.
+- `lib/ai/text.ts`: `firstJson` finds the JSON in a report reply.
 - Routes:
   - `GET/PUT/DELETE /api/me/ai-key` (never returns the key, only `last4`).
   - `POST /api/ai/analysis` with `{repo, kind: "repo"|"issue"|"pr", number?, quick?, fresh?, check?, seen?}`. 200 report, 202 `{working, stage}` (ask again with `check`, and `seen` set to the stage already shown, so a new stage is answered at once), 410 run lost, 412 no key, 429 another report is running.
@@ -27,6 +27,7 @@ description: Change the bring-your-own-key AI features (key storage, providers, 
 - UI: `DeepAnalysis.jsx` in Repo lens and in issue and PR panels. `AiKeySettings` (`aiAnalysis.jsx`) is in Settings `#ai`.
 
 ## Rules
+- **The user's key is for reports and the Learning summary, not for fixes.** Small fixes use only the browser's built-in model (`QuickFix.jsx`, `lib/browserFix.js`), which is free. Bigger ones go to the user's harness, which uses the subscription or API key it is signed in with. Don't add a paid model to either as a fallback.
 - **Nothing depends on AI.** Every AI feature has a no-key path that says where to add a key.
 - **The key never leaves the server unencrypted** and is used only for that user's requests. Don't log it, and don't put it in cache keys.
 - **Cache per user, commit and model.** Never share a report between users: the reader picks the model and can point a custom address at any server, so one user could plant text for others.

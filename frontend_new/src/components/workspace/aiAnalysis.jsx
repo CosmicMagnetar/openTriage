@@ -15,7 +15,7 @@ export const PROVIDERS = [
     note: 'Has a free plan. On it, Google may use what you send to improve its products, so avoid private repositories.' },
   { id: 'openai', name: 'OpenAI', keyUrl: 'https://platform.openai.com/api-keys' },
   { id: 'groq', name: 'Groq', model: 'openai/gpt-oss-120b', keyUrl: 'https://console.groq.com/keys',
-    note: 'The free plan is too small for full reports. It can work for Quick Fix.' },
+    note: 'The free plan is too small for full reports.' },
   { id: 'deepseek', name: 'DeepSeek', model: 'deepseek-flash', keyUrl: 'https://platform.deepseek.com/api_keys' },
   { id: 'custom', name: 'Custom address',
     note: 'For any service or router with a public HTTPS address. OpenTriage cannot reach an AI running on your own computer; use a harness in Workshop for that.' },
@@ -60,7 +60,7 @@ export function AiKeySettings() {
   return (
     <div>
       <p className="fs-12 text-[var(--muted)] mb-2">
-        Optional. Powers Quick Fix in Workshop and in-depth analysis of repos, issues and pull requests. Your key is encrypted on the server, used only for your requests,
+        Optional. Powers in-depth reports on repos, issues and pull requests, and the summary on the Learning page. Fixes don't need it: Workshop uses your browser's model or your own harness. Your key is encrypted on the server, used only for your requests,
         and never shown again. You pay your provider directly; OpenTriage adds no cost.
       </p>
       {s?.set && (

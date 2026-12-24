@@ -1,82 +1,76 @@
+/** Small fixes run only on the browser's own model; everything else goes to the harness. */
 import { fireEvent, render, screen } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import QuickFix from '../../components/workspace/QuickFix';
-import { workApi } from '../../services/workApi';
 
-vi.mock('../../services/workApi', () => ({ workApi: { quickFix: vi.fn() } }));
+const answer = JSON.stringify({ code: 'return a+b', reason: 'Add', test: 'assert add(1,2)==3' });
+const browserModel = (availability, create) => vi.stubGlobal('LanguageModel', { availability: async () => availability, create });
+const ready = (prompt = async () => answer, destroy = vi.fn()) => browserModel('available', async () => ({ destroy, prompt }));
 
-function fill(source) {
+async function fill(source) {
   const local = vi.fn();
   render(<QuickFix initialTask="Fix add" onLocal={local} />);
-  fireEvent.change(screen.getByLabelText('Code snippet'), { target: { value: source } });
+  fireEvent.change(await screen.findByLabelText('Code snippet'), { target: { value: source } });
   fireEvent.change(screen.getByLabelText('Failing test or example'), { target: { value: '1+2=3' } });
   return local;
 }
 
-it('offers a draft without a harness and clears stale results on edits', async () => {
-  workApi.quickFix.mockResolvedValueOnce({ code: 'return a+b', reason: 'Add', test: 'assert add(1,2)==3' });
-  fill('return a-b');
-  fireEvent.click(screen.getByText('Generate with my key'));
+afterEach(() => vi.unstubAllGlobals());
+
+it('fixes on the device, closes the session and clears stale results on edits', async () => {
+  const destroy = vi.fn();
+  ready(undefined, destroy);
+  await fill('return a-b');
+  fireEvent.click(screen.getByText('Fix on device'));
   expect(await screen.findByText('return a+b')).toBeVisible();
   expect(screen.getByText(/tests not run/)).toBeVisible();
+  expect(destroy).toHaveBeenCalledOnce();
   fireEvent.change(screen.getByLabelText('Code snippet'), { target: { value: 'new code' } });
   expect(screen.queryByText('return a+b')).toBeNull();
 });
 
-it('keeps long examples out of hosted inference and preserves them for local review', () => {
+it('sends a large snippet to the harness, with nothing lost', async () => {
+  const prompt = vi.fn();
+  ready(prompt);
   const source = 'a'.repeat(3001);
-  const local = fill(source);
-  expect(screen.getByText('Generate with my key')).toBeDisabled();
-  expect(workApi.quickFix).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByText('Continue locally'));
+  const local = await fill(source);
+  expect(screen.getByRole('alert')).toHaveTextContent('too large');
+  expect(screen.getByText('Fix on device')).toBeDisabled();
+  fireEvent.submit(screen.getByLabelText('Code snippet').form);
+  expect(prompt).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Use my harness'));
   expect(local).toHaveBeenCalledWith(['Fix add', '1+2=3', source].join('\n\n'));
 });
 
-it('explains provider failure and keeps local handoff available', async () => {
-  workApi.quickFix.mockRejectedValueOnce(new Error('Unavailable'));
-  fill('return a-b');
-  fireEvent.click(screen.getByText('Generate with my key'));
-  expect(await screen.findByRole('alert')).toHaveTextContent('Unavailable');
-  expect(screen.getByText('Continue locally')).toBeEnabled();
+it('offers the harness when the browser model cannot finish', async () => {
+  ready(async () => '{}');
+  const local = await fill('return a-b');
+  fireEvent.click(screen.getByText('Fix on device'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('could not finish');
+  fireEvent.click(screen.getByText('Use my harness'));
+  expect(local).toHaveBeenCalledWith('Fix add\n\n1+2=3\n\nreturn a-b');
 });
 
-it('uses an installed browser model without a hosted call and closes the session', async () => {
-  const destroy = vi.fn();
-  vi.stubGlobal('LanguageModel', {
-    availability: async () => 'available',
-    create: async () => ({ destroy, prompt: async () => JSON.stringify({ code: 'return a+b', reason: 'Add', test: 'assert add(1,2)==3' }) }),
-  });
-  try {
-    fill('return a-b');
-    fireEvent.click(await screen.findByText('Fix on device'));
-    expect(await screen.findByText('return a+b')).toBeVisible();
-    expect(workApi.quickFix).not.toHaveBeenCalled();
-    expect(destroy).toHaveBeenCalledOnce();
-  } finally {
-    vi.unstubAllGlobals();
-  }
+it('downloads a model only when asked', async () => {
+  const create = vi.fn().mockResolvedValue({ destroy: vi.fn() });
+  browserModel('downloadable', create);
+  await fill('return a-b');
+  expect(screen.queryByText('Fix on device')).toBeNull();
+  expect(create).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Download browser model'));
+  expect(await screen.findByText('Fix on device')).toBeEnabled();
+  expect(create).toHaveBeenCalledOnce();
 });
 
-it('prepares a downloadable model only on request and never retries in the cloud', async () => {
-  const create = vi.fn().mockResolvedValueOnce({ destroy: vi.fn() }).mockRejectedValueOnce(new Error('offline'));
-  vi.stubGlobal('LanguageModel', { availability: async () => 'downloadable', create });
-  try {
-    fill('return a-b');
-    const button = await screen.findByText('Download browser model');
-    expect(create).not.toHaveBeenCalled();
-    fireEvent.click(button);
-    fireEvent.click(await screen.findByText('Fix on device'));
-    expect(await screen.findByRole('alert')).toHaveTextContent('browser model');
-    expect(workApi.quickFix).not.toHaveBeenCalled();
-  } finally {
-    vi.unstubAllGlobals();
-  }
+it('shows no form when the browser has no model', async () => {
+  render(<QuickFix initialTask="Fix add" onLocal={vi.fn()} />);
+  expect(await screen.findByText(/this browser has none available/)).toBeVisible();
+  expect(screen.queryByLabelText('Code snippet')).toBeNull();
 });
 
-it('does not send a form submission to a cloud provider when unsupported', async () => {
-  fill('return a-b');
-  await screen.findByText(/no available built-in model/);
-  fireEvent.submit(screen.getByLabelText('Code snippet').form);
-  expect(workApi.quickFix).not.toHaveBeenCalled();
-  expect(screen.getByText('Optional cloud model').parentElement.open).toBe(false);
+it.each(['available', 'downloadable', 'unavailable'])('never offers a paid model (%s)', async (state) => {
+  browserModel(state, vi.fn());
+  const { container } = render(<QuickFix initialTask="" onLocal={vi.fn()} />);
+  await vi.waitFor(() => expect(container).not.toHaveTextContent('Checking'));
+  expect(container).not.toHaveTextContent(/my key|cloud/i);
 });

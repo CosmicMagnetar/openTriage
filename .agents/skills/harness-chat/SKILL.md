@@ -15,6 +15,7 @@ description: Change Workshop chat with local coding harnesses (Claude Code, Code
 Add one row to `HARNESSES`: id, name, the program that must be installed, the command that starts ACP, and a sign-in hint. Commands come from the [ACP registry](https://agentclientprotocol.com/registry). Pin the version of any adapter run through `npx`. Users can add their own with `--agent "name=command args"`.
 
 ## Rules
+- **This is the only route for bigger fixes.** `QuickFix.jsx` hands over anything too large, or that the browser model can't finish, with the text filled in and never sent.
 - **The browser never sends a command.** It picks a listed id.
 - **Only the terminal approves.** Starting a chat needs `yes`, edit mode needs another, and in edit mode anything other than an edit inside the project asks again.
 - **Set the mode explicitly.** The Claude and Codex adapters start in an automatic mode, not a read-only one.
