@@ -128,7 +128,8 @@ export const keys = {
   access: () => `access:${(localStorage.getItem("token") || "").slice(-16)}`,
   goals: () => "goals",
   todo: (repo) => `todo:${repo}`.toLowerCase(),
-  repoContext: (o, r) => `context:${o}/${r}`.toLowerCase(),
+  // Not `context:`. Older releases saved issue data under that name, and browsers still hold it.
+  repoContext: (o, r) => `repo-context:${o}/${r}`.toLowerCase(),
   aiKey: () => "ai-key",
   analysis: (o, r) => `ai:${o}/${r}`.toLowerCase(),
   funding: () => "funding",
