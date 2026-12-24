@@ -9,7 +9,7 @@ vi.mock('../../services/workApi', async (load) => ({ ...(await load()), workApi:
 
 const evidence = [{ path: 'src/pay.ts', start: 9, end: 9, quote: 'charge(user);', url: 'https://github.com/me/app/blob/abc/src/pay.ts#L9', inDiff: true }];
 const result = {
-  kind: 'pr', number: 7, repo: 'me/app', sha: 'abcdef1234', model: 'm', provider: 'openrouter',
+  kind: 'pr', number: 7, repo: 'me/app', sha: 'abcdef1234', model: 'm', provider: 'gemini',
   coverage: { files: [{ path: 'src/pay.ts', clipped: false }], readable: 30, total: 50, partial: false },
   report: {
     summary: 'Adds refunds.', sections: [{ title: 'What could break', points: [{ text: 'Callers of charge', evidence }] }],
@@ -56,7 +56,7 @@ it('stops on an answer that is an error', async () => {
 });
 
 it('shows findings with links to exact lines, coverage and removed claims', async () => {
-  workApi.aiKey.mockResolvedValue({ set: true, provider: 'openrouter' });
+  workApi.aiKey.mockResolvedValue({ set: true, provider: 'gemini' });
   workApi.analysis.mockResolvedValue(result);
   render(<MemoryRouter><DeepAnalysis owner="me" repo="app" kind="pr" number={7} /></MemoryRouter>);
   fireEvent.click(await screen.findByText(/Review this pull request/));

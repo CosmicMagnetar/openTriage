@@ -124,7 +124,6 @@ describe('requests per provider', () => {
     const key = (provider: Provider, more: Partial<StoredKey> = {}): StoredKey => ({ provider, model: null, apiKey: 'the-key', ...more });
 
     it.each([
-        ['openrouter', 'https://openrouter.ai/api/v1/chat/completions', 'max_tokens', 'openrouter/auto'],
         ['gemini', 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', 'max_tokens', 'gemini-helium'],
         ['groq', 'https://api.groq.com/openai/v1/chat/completions', 'max_completion_tokens', 'openai/gpt-oss-120b'],
         ['deepseek', 'https://api.deepseek.com/chat/completions', 'max_tokens', 'deepseek-flash'],
@@ -135,8 +134,8 @@ describe('requests per provider', () => {
     });
     it('asks for low effort only where every model accepts it', async () => {
         mockPost.mockResolvedValue(chat('hi'));
-        for (const p of ['gemini', 'groq', 'openrouter', 'deepseek'] as const) await callModel(key(p), { ...input, effort: 'low' });
-        expect(mockPost.mock.calls.map((c) => c[2].reasoning_effort)).toEqual(['low', undefined, undefined, undefined]);
+        for (const p of ['gemini', 'groq', 'deepseek'] as const) await callModel(key(p), { ...input, effort: 'low' });
+        expect(mockPost.mock.calls.map((c) => c[2].reasoning_effort)).toEqual(['low', undefined, undefined]);
     });
     it('custom address, OpenAI format', async () => {
         mockPost.mockResolvedValue(chat('hi'));
@@ -215,5 +214,14 @@ describe('saving a key', () => {
         expect(await loadKey('someone')).toEqual({ provider: 'openai', model: 'gpt', apiKey: 'sk-old' });
         (db.all as jest.Mock).mockResolvedValueOnce([{ provider: 'future', model: 'm', secret, last4: 'xxxx' }]);
         expect(await loadKey('someone')).toBeNull();
+    });
+    it('never uses a saved key for a removed provider, and says so', async () => {
+        const secret = (await import('@/lib/ai/byok')).encrypt('sk-or-old');
+        (db.all as jest.Mock).mockResolvedValue([{ provider: 'openrouter', model: null, secret, last4: 'xxxx' }]);
+        expect(await loadKey('someone')).toBeNull();
+        expect(await keyStatus('someone')).toEqual({ set: false, provider: null, model: null, last4: null, unsupported: true });
+        (db.all as jest.Mock).mockResolvedValue([]);
+        expect(await keyStatus('someone')).toEqual({ set: false, provider: null, model: null, last4: null });
+        expect((await put({ provider: 'openrouter', apiKey: 'sk-or-v1-' + 'x'.repeat(30) })).status).toBe(400);
     });
 });

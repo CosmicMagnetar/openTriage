@@ -23,7 +23,7 @@
 
 ## Choose your model
 
-Discovery, pickup advice and review queues work without a paid model. Workshop defaults to the built-in browser model where supported. If a download is needed, you decide when to start it. For cloud requests, choose a provider and add your own key under Settings → AI: Anthropic, Gemini, OpenRouter, OpenAI, Groq, DeepSeek, or any public HTTPS address that speaks the OpenAI or Anthropic format. You pay that provider. Harness chats use the harness and account already set up on your computer, and that harness sends your code to its own model provider.
+Discovery, pickup advice and review queues work without a paid model. Workshop defaults to the built-in browser model where supported. If a download is needed, you decide when to start it. For cloud requests, choose a provider and add your own key under Settings → AI: Anthropic, Gemini, OpenAI, Groq, DeepSeek, or any public HTTPS address that speaks the OpenAI or Anthropic format. You pay that provider. Harness chats use the harness and account already set up on your computer, and that harness sends your code to its own model provider.
 
 Model output is a draft. Review it and run the test before proposing a change. Never paste secrets into a task or publish private logs.
 

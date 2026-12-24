@@ -13,7 +13,6 @@ export const PROVIDERS = [
   { id: 'anthropic', name: 'Anthropic', model: 'claude-opus-5-5', keyUrl: 'https://platform.claude.com/settings/keys' },
   { id: 'gemini', name: 'Google Gemini', model: 'gemini-helium', keyUrl: 'https://aistudio.google.com/apikey',
     note: 'Has a free plan. On it, Google may use what you send to improve its products, so avoid private repositories.' },
-  { id: 'openrouter', name: 'OpenRouter', model: 'openrouter/auto', keyUrl: 'https://openrouter.ai/settings/keys' },
   { id: 'openai', name: 'OpenAI', keyUrl: 'https://platform.openai.com/api-keys' },
   { id: 'groq', name: 'Groq', model: 'openai/gpt-oss-120b', keyUrl: 'https://console.groq.com/keys',
     note: 'The free plan is too small for full reports. It can work for Quick Fix.' },
@@ -69,6 +68,12 @@ export function AiKeySettings() {
           <Tag color="green">{providerName(s)}</Tag>
           <span className="mono">••••{s.last4}</span>
           {s.model && <span className="text-[var(--muted)]">· {s.model}</span>}
+          <Button size="sm" variant="danger" onClick={remove}>Remove</Button>
+        </div>
+      )}
+      {s?.unsupported && (
+        <div className="flex flex-wrap items-center gap-2 mb-3 fs-12-5">
+          <span>Your saved key is for a provider OpenTriage no longer supports, so it isn't used. Add a key from another provider, or remove it.</span>
           <Button size="sm" variant="danger" onClick={remove}>Remove</Button>
         </div>
       )}

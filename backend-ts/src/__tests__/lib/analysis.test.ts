@@ -109,7 +109,7 @@ describe('a full run', () => {
             getBlob: jest.fn(async ({ file_sha }: { file_sha: string }) => ({ data: { content: Buffer.from(source[file_sha]).toString('base64') } })),
         },
     } as unknown as Octokit;
-    const key = { provider: 'openrouter' as const, model: 'm', apiKey: 'k' };
+    const key = { provider: 'gemini' as const, model: 'm', apiKey: 'k' };
     const target = { repo: 'me/app', sha: 'abc', version: '', title: '', body: '', description: null };
     const call = callModel as jest.Mock;
 

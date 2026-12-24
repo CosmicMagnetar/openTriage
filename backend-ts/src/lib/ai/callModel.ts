@@ -2,7 +2,7 @@
  * One request to the user's chosen provider with the user's own key.
  * - Anthropic: official SDK, Claude Opus 5.5 by default, effort set
  *   explicitly, server-side refusal fallback on ("default" routing).
- * - OpenRouter, OpenAI, Gemini, Groq, DeepSeek: OpenAI-style chat completions.
+ * - OpenAI, Gemini, Groq, DeepSeek: OpenAI-style chat completions.
  * - Custom: an address the user typed, OpenAI or Anthropic style.
  * Everything except the Anthropic SDK goes through safeRequest.ts.
  * Returns the text, or throws an AiError with a message safe to show.
@@ -63,7 +63,6 @@ async function anthropic(key: StoredKey, input: CallInput): Promise<string> {
 
 /** Providers with an OpenAI-style chat endpoint, and the name each uses for the output limit. */
 const CHAT: Partial<Record<Provider, { base: string; limit: "max_tokens" | "max_completion_tokens" }>> = {
-    openrouter: { base: "https://openrouter.ai/api/v1", limit: "max_tokens" },
     openai: { base: "https://api.openai.com/v1", limit: "max_completion_tokens" },
     gemini: { base: "https://generativelanguage.googleapis.com/v1beta/openai", limit: "max_tokens" },
     groq: { base: "https://api.groq.com/openai/v1", limit: "max_completion_tokens" },
