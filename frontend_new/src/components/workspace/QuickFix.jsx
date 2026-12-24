@@ -1,12 +1,17 @@
+/**
+ * Small fixes, only on the browser's built-in model: free, and the snippet
+ * stays on the device. Anything bigger goes to the person's own harness.
+ * Never add a paid model here, not even as a fallback.
+ */
 import { browserFix } from '../../lib/browserFix';
 import { useEffect, useState } from 'react';
-import { workApi } from '../../services/workApi';
 import { Block, Button, Textarea } from './ui';
 
 export default function QuickFix({ initialTask, onLocal }) {
   const [model, setModel] = useState('checking');
   const [progress, setProgress] = useState(null);
   const onDevice = model === 'available';
+  const downloadable = model === 'downloadable' || model === 'downloading';
   useEffect(() => {
     let active = true;
     async function check() {
@@ -28,6 +33,7 @@ export default function QuickFix({ initialTask, onLocal }) {
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const large = source.length > 3000 || source.split('\n').length > 80 || example.length > 1000 || task.length > 800;
+  const useHarness = large || Boolean(error);
   const change = set => e => {
     set(e.target.value);
     setFix(null);
@@ -53,26 +59,34 @@ export default function QuickFix({ initialTask, onLocal }) {
       setBusy(false);
     }
   }
-  async function submit(e, local) {
+  async function submit(e) {
     e.preventDefault();
-    if ((local && !onDevice) || busy || large || ![task, source, example].every(v => v.trim())) return;
+    if (!onDevice || busy || large || ![task, source, example].every(v => v.trim())) return;
     setBusy(true);
     setError('');
     setFix(null);
     setCopied(false);
     try {
-      const generate = local ? browserFix : workApi.quickFix;
-      setFix(await generate({ task, source, example }));
-    } catch (e) {
-      setError(local ? 'The browser model could not finish this fix.' : e.message);
+      setFix(await browserFix({ task, source, example }));
+    } catch {
+      setError('The browser model could not finish this fix.');
     } finally {
       setBusy(false);
     }
   }
+  if (!onDevice && !downloadable) {
+    return (
+      <Block title="Small fix · free">
+        <p aria-live="polite" className="text-[var(--muted)]">
+          {model === 'checking' ? 'Checking for a built-in browser model…' : 'Small fixes run on a model built into the browser, and this browser has none available. Use your harness above instead.'}
+        </p>
+      </Block>
+    );
+  }
   return (
-    <Block title="Quick fix">
-      <form className="flex flex-col gap-3" onSubmit={e => submit(e, true)}>
-        <p>One snippet and one failing case. For multiple files, setup or long tests, use a local project.</p>
+    <Block title="Small fix · free">
+      <form className="flex flex-col gap-3" onSubmit={submit}>
+        <p>One snippet and one failing case, fixed by the model built into your browser. For several files or long tests, use your harness.</p>
         <label>What should change?
           <Textarea className="w-full" rows={2} disabled={busy} value={task} onChange={change(setTask)} placeholder="Describe the expected behavior" />
         </label>
@@ -84,31 +98,22 @@ export default function QuickFix({ initialTask, onLocal }) {
         </label>
         <div aria-live="polite" className="fs-12 text-[var(--muted)]">
           {progress !== null ? `Preparing browser model · ${progress}%` :
-            onDevice ? 'Ready on this device. Your snippet stays in this browser.' :
-            model === 'checking' ? 'Checking browser model…' :
-            ['downloadable', 'downloading'].includes(model) ? (
+            onDevice ? 'Ready on this device. Your snippet stays in this browser.' : (
               <div className="flex flex-wrap items-center gap-2">
                 <span>The built-in model needs a download that may take several GB.</span>
                 <Button type="button" disabled={busy} onClick={install}>
                   {model === 'downloading' ? 'Check download' : 'Download browser model'}
                 </Button>
               </div>
-            ) : 'This browser has no available built-in model. Connect a local project below or choose a provider.'}
+            )}
         </div>
-        {large && <p role="alert">This exceeds the quick fix limit. Connect Claude Code below for a larger change.</p>}
-        {error && <p role="alert">{error} You can continue locally with Claude Code.</p>}
+        {large && <p role="alert">This is too large for a small fix. Use your harness for it.</p>}
+        {error && <p role="alert">{error} You can use your harness instead.</p>}
         <div className="flex flex-wrap gap-2">
-          {onDevice && <Button type="submit" variant="primary" disabled={busy || large || ![task, source, example].every(v => v.trim())}>Fix on device</Button>}
+          {onDevice && <Button type="submit" variant={useHarness ? 'ghost' : 'primary'} disabled={busy || large || ![task, source, example].every(v => v.trim())}>Fix on device</Button>}
           {busy && progress === null && <span role="status">Drafting…</span>}
-          <Button type="button" onClick={() => onLocal([task, example, source].filter(Boolean).join('\n\n'))}>Continue locally</Button>
+          <Button type="button" variant={useHarness ? 'primary' : 'ghost'} onClick={() => onLocal([task, example, source].filter(Boolean).join('\n\n'))}>Use my harness</Button>
         </div>
-        <details>
-          <summary className="cursor-pointer">Optional cloud model</summary>
-          <div className="mt-2 flex flex-col gap-2">
-            <p className="fs-12 text-[var(--muted)]">Cloud requests use the provider selected in <a className="underline" href="/dashboard/settings#ai" target="_blank" rel="noreferrer">Settings → AI</a> using your own key. Provider charges may apply. Leave out secrets and private code.</p>
-            <Button type="button" onClick={e => submit(e, false)} disabled={busy || large || ![task, source, example].every(v => v.trim())}>Generate with my key</Button>
-          </div>
-        </details>
         {fix && (
           <div className="flex flex-col gap-2 break-words">
             <strong>Suggested fix · tests not run</strong>

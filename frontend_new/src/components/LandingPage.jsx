@@ -515,8 +515,8 @@ const LandingPage = () => {
     const aiTechnologies = [
         { icon: Compass, name: 'No key required', description: 'Find work, check availability and triage with GitHub data.', color: 'green' },
         { icon: Cpu, name: 'On your device', description: 'Draft a small fix in a supported browser with an installed model.', color: 'blue' },
-        { icon: Bot, name: 'Your own provider', description: 'Choose a model in Settings. Your provider may charge for requests.', color: 'purple' },
-        { icon: Workflow, name: 'Local workshop', description: 'Chat with the coding harness you already use. Approve access in your terminal.', color: 'orange' },
+        { icon: Bot, name: 'Your own provider', description: 'Add a key for reports on repos, issues and pull requests. Your provider may charge for requests.', color: 'purple' },
+        { icon: Workflow, name: 'Local workshop', description: 'Make bigger changes with the coding harness and subscription you already use. Approve access in your terminal.', color: 'orange' },
     ];
 
     return (
@@ -678,7 +678,7 @@ const LandingPage = () => {
                         <div>
                             <h3 className="text-xl font-semibold text-[#ececef] mb-2">Review every suggestion</h3>
                             <p className="text-[#8c8c95] max-w-2xl">
-                                Quick Fix drafts code and a regression test. Run the test in your checkout before opening a pull request.
+                                A small fix comes with a draft regression test. Run the test in your checkout before opening a pull request.
                             </p>
                         </div>
                         <a href="https://github.com/CosmicMagnetar/openTriage" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-6 py-3 bg-[#5b9dff] text-[#ececef] rounded-lg font-medium whitespace-nowrap hover:bg-[#5b9dff] transition-colors">

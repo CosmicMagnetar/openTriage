@@ -41,6 +41,7 @@ function Workshop({ username, initialTask }) {
           <>
             <Block title="Connect your harness">
               {task && <p className="mb-3">Your task is ready. You can review it before sending.</p>}
+              <p className="mb-3">For bigger changes. Your harness runs on your computer and uses the subscription or API key it is signed in with. No key is needed in OpenTriage.</p>
               <p className="mb-3">Works with Claude Code, Codex, Gemini CLI, OpenCode, Cursor, Copilot, Goose, Qwen Code and other harnesses that support the Agent Client Protocol.</p>
               <ol className="list-decimal pl-5 flex flex-col gap-3">
                 <li>Install Node 20+ and sign in to your harness. <Button onClick={download}>Download helper</Button></li>

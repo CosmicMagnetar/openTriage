@@ -45,12 +45,11 @@ The API goes first because the new frontend calls routes the old API does not ha
 
 - The server has no shared model key. Every AI request uses the signed-in user's own key. Remove OPENROUTER_API_KEY, AI_ENGINE_URL, AI_ENGINE_API_KEY, ABLY_API_KEY and ALLOW_SPONSORED_AI from existing installations: nothing reads them. Pause any copy of the retired AI engine that is still deployed, because it keeps its own credentials.
 - Find work, pickup advice, basic repo context and review queues use GitHub data. GitHub requests, compute, bandwidth and database operations still consume quotas.
-- **Fix on device** appears only when the browser reports an available model. The snippet stays in the browser. If a download is available, the user can explicitly start it. There is no automatic download or paid retry.
-- **Generate with my key** sends the task, snippet and example through the server to the signed-in user's chosen provider. Limit each request to 800 task characters, 3,000 source characters, 80 lines and 1,000 example characters. The 10-second per-process cooldown is not a distributed spending limit. Add ingress body limits, account quotas and provider budget alerts before scaling.
+- **Fix on device** appears only when the browser reports an available model. The snippet stays in the browser. If a download is available, the user can explicitly start it. There is no automatic download, and small fixes never use a paid model.
 - **AI reports** make at most two model calls and read about 40 files at a fixed commit. They run in the server process, so a restart loses a run in progress and the user has to start it again. Reports are saved per user, commit and model, never shared between users.
 - **Workshop** runs in a trusted checkout. Starting a chat needs approval in the terminal, and so does switching it to edit mode. Read-only relies on the harness honouring its own mode. It is not an operating system sandbox. Chat text and test output are visible to the paired origin. Stop the helper to revoke its code. Disconnecting the page does not end a chat.
 - The helper is a downloaded file. After a release that changes it, users must download it again.
-- Personal Quick Fix snippets are not placed in the shared cache. Repository lens, response, tree and file caches use reader-specific keys. Verify account isolation and permission changes on a private staging repository before launch.
+- Repository lens, response, tree and file caches use reader-specific keys. Verify account isolation and permission changes on a private staging repository before launch.
 
 ## Release checklist
 

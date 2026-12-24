@@ -37,7 +37,6 @@ const ref = (owner, repo, number) => `${enc(owner)}/${enc(repo)}/${enc(number)}`
 export const workApi = {
   /** Delete the account and everything stored about you. `confirm` is your GitHub username. */
   deleteAccount: (confirm) => send('delete', '/me', { confirm }),
-  quickFix: (body) => send("post", "/ai/quick-fix", body),
   nextActions: (workspace, o) => get("/next-actions", { workspace, ...fresh(o) }),
   findWork: (filters, o) => get("/work/find", { ...filters, ...fresh(o) }),
   issue: (owner, repo, number, o) => get(`/work/issue/${ref(owner, repo, number)}`, fresh(o)),

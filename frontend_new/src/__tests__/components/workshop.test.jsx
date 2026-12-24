@@ -65,6 +65,19 @@ it('pairs, starts a chat read-only and streams the reply', async () => {
   expect((await screen.findByText('done')).tagName).toBe('STRONG');
 });
 
+it('passes a fix that is too large to the harness without sending it', async () => {
+  vi.stubGlobal('LanguageModel', { availability: async () => 'available', create: vi.fn() });
+  open('Fix add');
+  fireEvent.change(await screen.findByLabelText('Code snippet'), { target: { value: 'a'.repeat(3001) } });
+  fireEvent.click(screen.getByText('Use my harness'));
+  expect(screen.getByLabelText('Pairing code')).toHaveFocus();
+  fireEvent.click(await pair());
+  push({ chat: { agent: 'claude', name: 'Claude Code', status: 'ready', mode: 'read' } }, { type: 'start', name: 'Claude Code' });
+  await waitFor(() => expect(screen.getByText('Send')).toBeEnabled());
+  expect(screen.getByLabelText('Message').value).toBe('Fix add\n\n' + 'a'.repeat(3001));
+  expect(jobs.filter((j) => j.kind === 'send')).toEqual([]);
+});
+
 it('adds personal instructions to the first message only', async () => {
   const { username } = useAuthStore.getState().user;
   localStorage.getItem.mockImplementation((k) => (k === 'ot.workshop.' + username ? 'Use pytest' : null));
