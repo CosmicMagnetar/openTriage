@@ -25,7 +25,7 @@ Use Node 22 and npm. Run commands from the repository root unless indicated othe
 | TURSO_DATABASE_URL, TURSO_AUTH_TOKEN | Backend | Use the existing libsql:// or https:// endpoint and a separate token. Never put credentials in the URL |
 | REPLICA_DB_PATH | Backend | Writable, instance-specific absolute path **outside the Git checkout**. Keep the same replica path and encryption key across upgrades. Local replicas are excluded from Git and Docker |
 | SYNC_INTERVAL | Backend | Replica synchronization interval in seconds, default 60 |
-| GITHUB_TOKENS | Backend | Comma-separated tokens with read-only access to public data. Used for the daily bounty sync, README badges and the browser extension. Without one, the bounty sync shares GitHub's small unauthenticated limit and will usually fail, and the extension lookup is off |
+| GITHUB_TOKENS | Backend | Comma-separated tokens with read-only access to public data. One free token is enough: GitHub's hourly limit is per account, so more tokens from the same account add nothing. Replace it before it expires. Used for the daily bounty sync, README badges and the browser extension. Without one, the bounty sync shares GitHub's small unauthenticated limit and will usually fail, and the extension lookup is off |
 | GITHUB_WEBHOOK_SECRET | Backend | Must match the secret set on the GitHub webhook. Without it every webhook is rejected, so pages do not update live |
 | VITE_BACKEND_URL | Frontend build | Public API origin only. Never put a secret in a Vite variable |
 
