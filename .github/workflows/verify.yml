@@ -55,6 +55,9 @@ jobs:
       - name: Check production server with a disposable replica
         if: matrix.app == 'backend-ts'
         run: node scripts/check-server.mjs
+      - name: Check two accounts cannot reach each other's data
+        if: matrix.app == 'backend-ts'
+        run: node scripts/check-accounts.mjs
       - name: Build and boot isolated API container
         if: matrix.app == 'backend-ts'
         run: |
