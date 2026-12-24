@@ -6,6 +6,7 @@
 import type { Octokit } from "@octokit/rest";
 import { assessPickup, computeAvailability, isMaintainer, newcomerLabels, type IssueItem } from "@/lib/coordination";
 import { searchIssues } from "./graphql";
+import { readerScope } from "./octokit";
 import { MINUTE, cached, getResponsiveness } from "./services";
 
 // ---------------------------------------------------------------------------
@@ -27,7 +28,7 @@ export interface ThreadEntry {
 }
 
 export async function fetchThread(octokit: Octokit, owner: string, repo: string, number: number, fresh = false) {
-    return cached(`thread:${owner}/${repo}#${number}`.toLowerCase(), 2 * MINUTE, async () => {
+    return cached(`thread:${owner}/${repo}#${number}:${readerScope(octokit)}`.toLowerCase(), 2 * MINUTE, async () => {
         const [{ data: item }, { data: comments }] = await Promise.all([
             octokit.issues.get({ owner, repo, issue_number: number }),
             octokit.issues.listComments({ owner, repo, issue_number: number, per_page: 100 }),

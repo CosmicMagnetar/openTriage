@@ -76,7 +76,7 @@ export const issues = sqliteTable("issues", {
     githubIssueId: integer("github_issue_id").notNull(),
     number: integer("number").notNull(),
     title: text("title").notNull(),
-    body: text("body"),  // Full body fetched on-demand via /api/issues/:id/details
+    body: text("body"),
     bodySummary: text("body_summary"),  // First 200 chars of body for display optimization
     authorName: text("author_name").notNull(),
     repoId: text("repo_id").notNull().references(() => repositories.id),

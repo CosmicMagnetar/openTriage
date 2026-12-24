@@ -9,7 +9,7 @@ description: Add an API route in backend-ts that reads GitHub for the signed-in 
 ```ts
 const gh = await withGitHub(request);          // lib/github/route-helpers.ts
 if ("error" in gh) return gh.error;
-const data = await cached(`key:${owner}/${repo}`, 5 * MINUTE,
+const data = await cached(`key:${owner}/${repo}:${readerScope(gh.octokit)}`.toLowerCase(), 5 * MINUTE,
   () => buildSomething(gh.octokit, owner, repo), wantsFresh(request));
 ```
 - `withGitHub` = auth + an Octokit client on **the user's own token**. Use it for anything personal.
@@ -20,6 +20,8 @@ const data = await cached(`key:${owner}/${repo}`, 5 * MINUTE,
 
 ## Traps
 - **Cache keys:** keys without the user in them (`resp:`, `lens:`) are shared across users. Only put data there that is the same for everyone (public repo facts). Anything personal must include the user id or login.
+- **A cache key must say who can read the value.** Add `readerScope(octokit)`, the username or the user id to every key whose data comes from the user's token. Leave it out only for data you know is public, or when the route checks access before reading the cache.
+- **Every private route calls `requireAuth`, `withGitHub` or `getCurrentUser`, and filters by that user.** The middleware only proves someone is signed in. `privacy.test.ts` fails when a route has no such call, but it can't tell whether you filter by user.
 - **Two cache tiers.** `cached()` keeps memory first and copies each value to the shared `cache_entries` table in Turso (`lib/sharedCache.ts`), so other instances and a restarted server reuse it. Values that aren't plain JSON (Map, Set, Date, class instances) silently stay memory-only. Return plain objects if you want them shared. Values over 256 KB are not shared.
 - **Shared reads lag.** Turso reads come from the local replica, up to `SYNC_INTERVAL` (60 s) behind. Fine for caches; never use the cache table for anything that must be exact.
 - **Rate budget.** `isBudgetLow(token)` tells you when a token has under 100 core requests left. Prefer serving stale data then.
