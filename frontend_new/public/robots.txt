@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /dashboard
+
+Sitemap: https://open-triage.vercel.app/sitemap.xml

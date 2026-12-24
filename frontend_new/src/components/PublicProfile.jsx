@@ -34,7 +34,7 @@ export default function PublicProfile() {
     let off = false;
     workApi.publicProfile(login)
       .then((data) => !off && setState({ data }))
-      .catch((err) => !off && setState({ error: err?.response?.status === 404 ? 'private' : 'failed' }));
+      .catch((err) => !off && setState({ error: err?.status === 404 ? 'private' : 'failed' }));
     fetch(`https://api.github.com/users/${encodeURIComponent(login)}`).then((r) => (r.ok ? r.json() : null)).then((g) => !off && setGh(g)).catch(() => {});
     return () => { off = true; };
   }, [login]);

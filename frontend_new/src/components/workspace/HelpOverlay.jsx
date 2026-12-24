@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { isTypingTarget } from './useWorkspace';
 import { Dot, Kbd } from './ui';
+import { A, REPO_URL } from '../legal';
 
 export function openHelp() {
   window.dispatchEvent(new CustomEvent('ot:help'));
@@ -97,6 +98,7 @@ export default function HelpOverlay({ workspace }) {
               </ul>
             </div>
             <p className="fs-12 text-[var(--muted)]">Everything comes from GitHub and works without AI. Replies and claims you post here appear on GitHub as you.</p>
+            <p className="fs-12 text-[var(--muted)]">Something wrong or missing? <A href={`${REPO_URL}/issues/new/choose`}>Report a problem</A>. Reports are public, so leave out private details.</p>
           </section>
         </div>
       </div>
