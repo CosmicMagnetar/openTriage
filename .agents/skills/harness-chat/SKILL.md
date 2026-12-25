@@ -30,6 +30,9 @@ Add one row to `HARNESSES`: id, name, the program that must be installed, the co
 - When a harness stops or can't start, the helper sends the last 1,500 characters it printed as `detail`. Many harnesses give the real reason only there. Helpers downloaded before this don't send it, and still work.
 
 ## Traps
+- Real Claude Code prints a lot of debug text. Only lines that start as errors count when working out the cause of a crash.
+- Read-only Claude Code runs harmless shell reads without asking, and saves its plan under `~/.claude/plans/`, outside the project. Asked to edit, it requests "Approve Plan"; refusing that ends the turn as `cancelled`.
+- Starting a chat works while signed out. The sign-in error comes with the first message.
 - Modes arrive in one of two places: `modes` (Claude, Codex, Gemini) or a `mode` config option (OpenCode).
 - An adapter's first start downloads a package and can take over 20 seconds.
 - A default model may not be available on the user's plan. The model picker exists for that.
