@@ -20,6 +20,7 @@ const WorkspaceLayout = lazy(() => import("./components/workspace/WorkspaceLayou
 const PrivacyPage = lazy(() => import('./components/PrivacyPage'));
 const DataDeletionPage = lazy(() => import('./components/DataDeletionPage'));
 const PublicProfile = lazy(() => import('./components/PublicProfile'));
+const NotFoundPage = lazy(() => import('./components/NotFoundPage'));
 
 /** The opening screen stays up at least this long, then fades out. */
 const INTRO_MS = 1200;
@@ -144,7 +145,9 @@ function App() {
               <Route path="/u/:login" element={<PublicProfile />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/data-deletion" element={<DataDeletionPage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              {/* Workspace pages need a sign-in, which starts on the landing page. */}
+              <Route path="/dashboard/*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NotFoundPage />} />
             </AnimatedRoutes>
           </Suspense>
         </BrowserRouter>
@@ -171,8 +174,8 @@ function App() {
             <Route path="/u/:login" element={<PublicProfile />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/data-deletion" element={<DataDeletionPage />} />
-            {/* Catch all unauthorized routes - redirect to home */}
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="/login" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFoundPage />} />
           </AnimatedRoutes>
         </Suspense>
       </BrowserRouter>

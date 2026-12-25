@@ -12,12 +12,17 @@ function errorMessage(err) {
   return err?.response?.data?.error || err?.message || "Request failed";
 }
 
+/** `status` lets a page tell "private" or "not found" from "try again". */
+function requestError(err) {
+  return Object.assign(new Error(errorMessage(err)), { status: err?.response?.status });
+}
+
 async function get(path, params) {
   try {
     const res = await axios.get(`${API}${path}`, { params });
     return res.data;
   } catch (err) {
-    throw new Error(errorMessage(err));
+    throw requestError(err);
   }
 }
 
@@ -26,7 +31,7 @@ async function send(method, path, body, params) {
     const res = await axios({ method, url: `${API}${path}`, data: body, params });
     return res.data;
   } catch (err) {
-    throw new Error(errorMessage(err));
+    throw requestError(err);
   }
 }
 

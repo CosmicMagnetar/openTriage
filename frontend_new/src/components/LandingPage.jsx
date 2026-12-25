@@ -472,6 +472,8 @@ const OnboardingTutorial = () => {
 const LandingPage = () => {
     const navigate = useNavigate();
     const { user, role } = useAuthStore();
+    // Other public pages set their own title; put the default back when someone comes home.
+    useEffect(() => { document.title = 'OpenTriage · Grow in open source, one clear next step a day'; }, []);
     // Enable scrolling on mount, disable on unmount
     useEffect(() => {
         document.documentElement.style.overflow = 'auto';
