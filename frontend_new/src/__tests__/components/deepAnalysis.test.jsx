@@ -22,7 +22,7 @@ const now = async () => {};
 beforeEach(() => { workApi.analysis.mockReset(); workApi.aiKey.mockReset(); invalidate('ai-key'); });
 
 it('keeps checking without starting a second run', async () => {
-  workApi.analysis.mockResolvedValueOnce({ working: true }).mockRejectedValueOnce(new Error('Network Error')).mockResolvedValueOnce({ working: true }).mockResolvedValueOnce(result);
+  workApi.analysis.mockResolvedValueOnce({ working: true }).mockRejectedValueOnce(Object.assign(new Error("Can't reach OpenTriage"), { offline: true })).mockResolvedValueOnce({ working: true }).mockResolvedValueOnce(result);
   expect(await runAnalysis({ repo: 'me/app', kind: 'repo', fresh: true }, undefined, now)).toBe(result);
   const calls = workApi.analysis.mock.calls.map((c) => c[0]);
   expect(calls[0].check).toBeUndefined();

@@ -25,7 +25,7 @@ import type { NextRequest } from 'next/server';
 import { db } from '@/db';
 import { PUT } from '@/app/api/me/ai-key/route';
 import { keyStatus, loadKey, saveKey, validKey, type Provider, type StoredKey } from '@/lib/ai/byok';
-import { callModel } from '@/lib/ai/callModel';
+import { badRequest, callModel, unavailable } from '@/lib/ai/callModel';
 import { BlockedAddress, assertPublicHost, cleanBaseUrl, isPublicAddress, postJson } from '@/lib/ai/safeRequest';
 
 const real = jest.requireActual('@/lib/ai/safeRequest') as typeof import('@/lib/ai/safeRequest');
@@ -223,5 +223,20 @@ describe('saving a key', () => {
         (db.all as jest.Mock).mockResolvedValue([]);
         expect(await keyStatus('someone')).toEqual({ set: false, provider: null, model: null, last4: null });
         expect((await put({ provider: 'openrouter', apiKey: 'sk-or-v1-' + 'x'.repeat(30) })).status).toBe(400);
+    });
+});
+
+describe('AI errors in plain words', () => {
+    it('says why Anthropic refused, without its raw text', () => {
+        const raw = (m: string) => `400 {"type":"error","error":{"type":"invalid_request_error","message":"${m}"}}`;
+        expect(badRequest(raw('Your credit balance is too low'))).toMatchObject({ status: 402, message: expect.stringContaining('out of credit') });
+        expect(badRequest(raw('prompt is too long: 210000 tokens'))).toMatchObject({ status: 413, message: expect.stringContaining('too large') });
+        expect(badRequest(raw('something odd')).message).not.toMatch(/something odd|\{/);
+    });
+    it('does not show a status number for the provider\'s own trouble', () => {
+        const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        expect(unavailable(529).message).not.toMatch(/\d/);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('529'));
+        warn.mockRestore();
     });
 });

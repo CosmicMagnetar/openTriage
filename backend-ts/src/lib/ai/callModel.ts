@@ -26,6 +26,19 @@ export interface CallInput {
     effort?: "low" | "medium";
 }
 
+/** The provider's own trouble, in plain words. The status is only logged. */
+export function unavailable(status?: number): AiError {
+    console.warn(`[ai] provider answered ${status ?? "without a status"}`);
+    return new AiError(502, "The AI provider is having trouble right now. Your key is fine; try again in a few minutes.");
+}
+
+/** Anthropic answers 400 for several different causes. Say which one, without its raw text. */
+export function badRequest(message: string): AiError {
+    if (/credit balance|billing/i.test(message)) return new AiError(402, "Your Anthropic account is out of credit. Add credit in the Anthropic Console, then try again.");
+    if (/too long|too many tokens|context (window|length)/i.test(message)) return new AiError(413, "This is too large for the model you chose. Pick one with a larger context in Settings.");
+    return new AiError(400, "Anthropic could not use this request. Check the model in Settings, then try again.");
+}
+
 async function anthropic(key: StoredKey, input: CallInput): Promise<string> {
     // Loaded lazily so modules (and tests) that don't call Claude never load the SDK.
     const { default: Anthropic } = await import("@anthropic-ai/sdk");
@@ -54,10 +67,12 @@ async function anthropic(key: StoredKey, input: CallInput): Promise<string> {
     } catch (e) {
         if (e instanceof AiError) throw e;
         if (e instanceof Anthropic.AuthenticationError) throw new AiError(400, "Your Anthropic key was rejected. Check it in Settings.");
+        if (e instanceof Anthropic.PermissionDeniedError) throw new AiError(400, "Your Anthropic key isn't allowed to use this model. Pick another one in Settings.");
+        if (e instanceof Anthropic.NotFoundError) throw new AiError(400, "Anthropic doesn't know that model. Pick another one in Settings.");
         if (e instanceof Anthropic.RateLimitError) throw new AiError(429, "Your Anthropic key hit its rate limit. Try again shortly.");
-        if (e instanceof Anthropic.BadRequestError) throw new AiError(400, `Anthropic rejected the request: ${e.message.slice(0, 200)}`);
-        if (e instanceof Anthropic.APIError) throw new AiError(502, `Anthropic error ${e.status ?? ""}`.trim());
-        throw new AiError(502, "Could not reach Anthropic.");
+        if (e instanceof Anthropic.BadRequestError) throw badRequest(e.message);
+        if (e instanceof Anthropic.APIError) throw unavailable(e.status);
+        throw new AiError(502, "Could not reach Anthropic. Try again in a minute.");
     }
 }
 
@@ -76,7 +91,7 @@ async function post(url: string, headers: Record<string, string>, body: unknown,
         res = await postJson(url, headers, body, { timeoutMs });
     } catch (e) {
         if (e instanceof BlockedAddress) throw new AiError(400, e.message);
-        throw new AiError(502, "Could not reach the AI provider.");
+        throw new AiError(502, "Could not reach the AI provider. Check its address in Settings, or try again in a minute.");
     }
     const { status } = res;
     if (status === 401 || status === 403) throw new AiError(400, "Your key was rejected. Check it in Settings.");
@@ -85,7 +100,7 @@ async function post(url: string, headers: Record<string, string>, body: unknown,
     if (status === 429) throw new AiError(429, "Your key hit its rate limit. Try again shortly.");
     if (status === 402) throw new AiError(402, "Your AI provider account is out of credit.");
     if (status === 413) throw new AiError(413, "This is too large for the model or plan you use. Pick another model or provider in Settings.");
-    if (status < 200 || status >= 300) throw new AiError(502, `AI provider error ${status}`);
+    if (status < 200 || status >= 300) throw unavailable(status);
     try { return JSON.parse(res.text); } catch { throw new AiError(502, "The AI provider sent an answer OpenTriage can't read."); }
 }
 

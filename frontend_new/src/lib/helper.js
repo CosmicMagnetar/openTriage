@@ -3,6 +3,7 @@
  * Browser to 127.0.0.1 only: nothing here goes through the OpenTriage server.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { explainEnding } from './plainErrors';
 
 export const HELPER_VERSION = 2;
 
@@ -124,10 +125,10 @@ export function transcript(events) {
       if (plan) plan.entries = e.entries;
       else items.push(plan = { key: e.n, type: 'plan', entries: e.entries });
     } else if (e.type === 'done') {
-      if (e.reason !== 'end_turn') items.push({ key: e.n, type: 'note', text: e.reason === 'cancelled' ? 'Stopped.' : `Ended early: ${e.reason.replaceAll('_', ' ')}.` });
+      if (e.reason !== 'end_turn') items.push({ key: e.n, type: 'note', text: explainEnding(e.reason) });
     } else {
       if (e.type === 'user') { plan = null; tools.clear(); }
-      items.push({ key: e.n, type: e.type, text: e.text });
+      items.push({ key: e.n, type: e.type, text: e.text, ...(e.detail && { detail: e.detail }) });
     }
   }
   return items;

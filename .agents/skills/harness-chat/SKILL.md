@@ -24,6 +24,11 @@ Add one row to `HARNESSES`: id, name, the program that must be installed, the co
 - Keep loopback only, the exact origin and host checks, the random code and the size limits. Strip control characters before printing harness text in the terminal.
 - Bump `VERSION` in the helper and `HELPER_VERSION` in `helper.js` together when the protocol between them changes. Old downloads then get asked to update.
 
+## Errors
+- `frontend_new/src/lib/plainErrors.js` turns harness text into a title and a next step. Add a new cause there, with its real text as a test case. More specific causes go first.
+- Never show raw console text as the message, and never drop it: it goes under "Technical details".
+- When a harness stops or can't start, the helper sends the last 1,500 characters it printed as `detail`. Many harnesses give the real reason only there. Helpers downloaded before this don't send it, and still work.
+
 ## Traps
 - Modes arrive in one of two places: `modes` (Claude, Codex, Gemini) or a `mode` config option (OpenCode).
 - An adapter's first start downloads a package and can take over 20 seconds.

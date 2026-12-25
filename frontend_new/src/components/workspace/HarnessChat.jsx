@@ -4,6 +4,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { transcript } from '../../lib/helper';
+import { explainHarness, isFailure } from '../../lib/plainErrors';
 import Markdown from './Markdown';
 import { Block, Button, Dot, Tag, Textarea } from './ui';
 
@@ -15,6 +16,20 @@ const STATUS = {
 };
 const TOOL = { completed: 'green', failed: 'red', in_progress: 'blue', pending: 'gray' };
 const LIMIT = 20000;
+
+function Failure({ item, name }) {
+  const { title, next, technical } = explainHarness(item, name);
+  return (
+    <div role="alert" className="rounded-md border border-[var(--line)] bg-[var(--panel)] px-3 py-2">
+      <p className="font-medium text-[var(--red)]">{title}</p>
+      <p className="mt-0.5">{next}</p>
+      <details className="mt-1">
+        <summary className="cursor-pointer fs-12 text-[var(--muted)]">Technical details</summary>
+        <pre className="mono fs-12 mt-1 max-h-48 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{technical}</pre>
+      </details>
+    </div>
+  );
+}
 
 function Item({ item, name }) {
   const { text } = item;
@@ -50,7 +65,8 @@ function Item({ item, name }) {
       </details>
     );
   }
-  return <p role={item.type === 'error' ? 'alert' : undefined} className={`fs-12-5 [overflow-wrap:anywhere] ${item.type === 'error' ? 'text-[var(--red)]' : 'text-[var(--muted)]'}`}>{text}</p>;
+  if (isFailure(item)) return <Failure item={item} name={name} />;
+  return <p className="fs-12-5 [overflow-wrap:anywhere] text-[var(--muted)]">{text}</p>;
 }
 
 function Picker({ agents, onStart, disabled }) {
@@ -80,6 +96,8 @@ export default function HarnessChat({ session, events, act, task, setTask, prefe
   const box = useRef(null);
   const [follow, setFollow] = useState(true);
   const [sending, setSending] = useState(false);
+  // The chat is gone once it ends, but its name is still in the events.
+  const name = chat?.name ?? events.findLast((e) => e.type === 'start')?.name;
   const started = items.some((i) => i.type === 'user');
   const ready = chat?.status === 'ready';
 
@@ -108,7 +126,7 @@ export default function HarnessChat({ session, events, act, task, setTask, prefe
       {items.length > 0 && (
         <div ref={box} onScroll={(e) => { const b = e.currentTarget; setFollow(b.scrollHeight - b.scrollTop - b.clientHeight < 60); }}
           className="space-y-3 mb-3 max-h-[60vh] overflow-y-auto pr-1" role="log" aria-label="Chat" tabIndex={0}>
-          {items.map((i) => <Item key={i.key} item={i} name={chat?.name ?? 'Harness'} />)}
+          {items.map((i) => <Item key={i.key} item={i} name={name ?? 'Your harness'} />)}
         </div>
       )}
       {!chat ? <Picker agents={session.agents} onStart={(agent) => act({ kind: 'start', agent })} /> : (

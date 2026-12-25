@@ -183,7 +183,9 @@ test('a harness that changes mode, crashes or cannot be made read-only ends the 
   await h.open('modes');
   await h.ready();
   await h.ok({ kind: 'send', text: 'crash' });
-  await h.event('end', /exit 3/, after);
+  const crash = await h.event('end', /exit 3/, after);
+  assert.equal(crash.detail, 'Error: usage limit reached', 'the page can say why, without colour codes');
+  assert.match(h.io.log, /exit 3[^]*usage limit reached/, 'the terminal says why too');
   after = await h.last();
   await h.open('locked');
   await h.event('end', /could not start a chat: locked/, after);

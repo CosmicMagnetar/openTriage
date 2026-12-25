@@ -3,6 +3,7 @@
  * Automatically adds Authorization header to all axios requests
  */
 
+import { explainRequest } from "./plainErrors";
 import axios from "axios";
 
 /**
@@ -40,10 +41,7 @@ export function setupAxiosInterceptors() {
     (error) => {
       // Network error — server unreachable (TypeError: Failed to fetch)
       if (!error.response) {
-        const msg =
-          error.code === "ECONNABORTED"
-            ? "Request timed out. The server may be busy."
-            : "Couldn't reach the server. Check that the backend is running, then try again.";
+        const msg = explainRequest(error);
         console.error("[Axios] Network error:", error.message);
         // Dynamic import avoids circular dependency with sonner
         import("sonner").then(({ toast }) => toast.error(msg)).catch(() => {});

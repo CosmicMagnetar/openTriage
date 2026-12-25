@@ -27,7 +27,10 @@ function permission(toolCall) {
 
 async function prompt(text) {
   const [word, arg] = text.split(' ');
-  if (word === 'crash') process.exit(3);
+  if (word === 'crash') {
+    process.stderr.write('\u001b[31mError: usage limit reached\u001b[0m\n', () => process.exit(3));
+    return new Promise(() => {});
+  }
   if (word === 'mode') say('mode=' + mode);
   if (word === 'escape') update({ sessionUpdate: 'current_mode_update', currentModeId: 'auto' });
   if (word === 'edit') say('edit=' + await permission({ toolCallId: 't1', title: 'Edit ' + arg, kind: 'edit', locations: [{ path: join(cwd, arg) }] }));

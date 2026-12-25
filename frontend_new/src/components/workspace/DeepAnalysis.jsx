@@ -54,7 +54,7 @@ export async function runAnalysis(job, stopped = () => false, wait = pause, onSt
       misses = 0;
     } catch (e) {
       // A dropped connection is worth another try; an answer from the server is not.
-      if (!/network|timeout/i.test(e.message) || ++misses > 3) throw e;
+      if (!e.offline || ++misses > 3) throw e;
     }
   }
   return result;

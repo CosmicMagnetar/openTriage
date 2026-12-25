@@ -113,6 +113,9 @@ let line = Promise.resolve();
 /** Text from a harness or page must not be able to repaint the terminal or hide part of itself. */
 const clean = text => String(text).replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060-\u2069]/g, '�');
 
+/** The end of what a harness printed, without colour codes. */
+const tail = log => clean(log.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')).trim().slice(-1500);
+
 function approve(lines, question, signal) {
   const turn = line.then(async () => {
     const stop = AbortSignal.any([closed.signal, AbortSignal.timeout(120000), ...(signal ? [signal] : [])]);
@@ -239,6 +242,7 @@ class Chat {
     this.nextId = 1;
     this.over = new AbortController();
     this.turn = null;
+    this.log = '';
   }
 
   set(status) {
@@ -258,10 +262,9 @@ class Chat {
     this.set('starting');
     this.child = start(command, { stdio: ['pipe', 'pipe', 'pipe'] });
     this.child.once('error', () => this.end('Could not start ' + name + '. Check that it is installed.'));
-    this.child.once('close', code => this.end(name + ' closed' + (code ? ' (exit ' + code + '). The terminal has details.' : '.')));
+    this.child.once('close', code => this.end(name + ' closed' + (code ? ' (exit ' + code + ').' : '.'), true));
     this.child.stdin.on('error', () => {});
-    let log = '';
-    this.child.stderr.setEncoding('utf8').on('data', chunk => { log = (log + chunk).slice(-3000); });
+    this.child.stderr.setEncoding('utf8').on('data', chunk => { this.log = (this.log + chunk).slice(-3000); });
     let buffer = '';
     this.child.stdout.setEncoding('utf8').on('data', chunk => {
       buffer += chunk;
@@ -296,11 +299,10 @@ class Chat {
       this.set('ready');
     } catch (error) {
       if (this.over.signal.aborted) return;
-      if (log) console.error(clean(log));
       const signIn = error.code === -32000 || /auth|sign.?in|log.?in|provider|api key/i.test(error.message);
       this.end(signIn
         ? name + ' needs setup first. Run "' + this.harness.login + '" in your terminal, then start again.'
-        : name + ' could not start a chat: ' + error.message);
+        : name + ' could not start a chat: ' + error.message, true);
     }
   }
 
@@ -469,8 +471,11 @@ class Chat {
     this.write({ id, result: { outcome: option ? { outcome: 'selected', optionId: option.optionId } : { outcome: 'cancelled' } } });
   }
 
-  end(reason) {
+  /** `failed`: also show what the harness printed, here and on the paired page. */
+  end(reason, failed = false) {
     if (this.over.signal.aborted) return;
+    const detail = failed ? tail(this.log) : '';
+    if (detail) console.error('\n' + reason + '\n' + detail);
     this.over.abort();
     this.child?.stop();
     for (const { failed, timer } of this.calls.values()) {
@@ -479,7 +484,7 @@ class Chat {
     }
     this.calls.clear();
     if (chat === this) chat = null;
-    emit('end', { text: reason });
+    emit('end', { text: reason, ...(detail && { detail }) });
   }
 }
 
