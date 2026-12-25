@@ -8,6 +8,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import WorkshopPage from '../../components/workspace/WorkshopPage';
 import Markdown from '../../components/workspace/Markdown';
 import { transcript } from '../../lib/helper';
+import { findItem, STEPS, stepMessage } from '../../lib/learningSteps';
+import { workApi } from '../../services/workApi';
 import useAuthStore from '../../stores/authStore';
 
 const CODE = '54321-' + 'a'.repeat(48);
@@ -40,7 +42,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const open = (task) => render(<MemoryRouter initialEntries={[{ pathname: '/dashboard/workshop', state: task && { task } }]}><WorkshopPage /></MemoryRouter>);
+const open = (task, hash = '') => render(<MemoryRouter initialEntries={[{ pathname: '/dashboard/workshop', hash, state: task && { task } }]}><WorkshopPage /></MemoryRouter>);
 async function pair() {
   fireEvent.change(screen.getByLabelText('Pairing code'), { target: { value: CODE } });
   fireEvent.click(screen.getByText('Connect'));
@@ -140,4 +142,65 @@ it('does not load images or run HTML from a model', () => {
   const { container } = render(<Markdown>{'![x](https://evil.example/?q=secret) <img src="https://evil.example/2"> [go](javascript:alert(1)) [ok](https://github.com)'}</Markdown>);
   expect(container.querySelector('img')).toBeNull();
   expect([...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['https://github.com']);
+});
+
+it('connects from the helper link and takes the code out of the address bar', async () => {
+  const replace = vi.spyOn(window.history, 'replaceState').mockImplementation(() => {});
+  window.location.pathname = '/dashboard/workshop';
+  open(undefined, '#pair=' + CODE);
+  expect(await screen.findByText('Claude Code')).toBeVisible();
+  expect(replace).toHaveBeenCalledWith(null, '', '/dashboard/workshop');
+  expect(fetch.mock.calls.every(([url]) => url.startsWith('http://127.0.0.1:54321/') && !url.includes('a'.repeat(48)))).toBe(true);
+  replace.mockRestore();
+});
+
+it('explains a cut-off link and sends nothing', () => {
+  const replace = vi.spyOn(window.history, 'replaceState').mockImplementation(() => {});
+  open(undefined, '#pair=54321-abc');
+  expect(screen.getByRole('alert')).toHaveTextContent('link is incomplete');
+  expect(replace).toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
+  replace.mockRestore();
+});
+
+it('fills in a learning step with the issue text, and does not send it', async () => {
+  vi.spyOn(workApi, 'thread').mockResolvedValue({ opening: { author: 'ana', body: 'first() crashes on []', url: 'https://github.com/me/app/issues/7' } });
+  open('Fix me/app#7 — crash');
+  await pair();
+  push({ chat: { agent: 'claude', name: 'Claude Code', status: 'ready', mode: 'read' } }, { type: 'start', name: 'Claude Code' });
+  expect(await screen.findByPlaceholderText('Paste a GitHub link')).toHaveValue('me/app#7');
+  fireEvent.click(screen.getByText('Understand the problem'));
+  await waitFor(() => expect(screen.getByLabelText('Message').value).toContain('first() crashes on []'));
+  const { value } = screen.getByLabelText('Message');
+  expect(value).toContain('do not edit files or write the fix');
+  expect(value).not.toContain('Fix me/app#7');
+  expect(jobs.filter((j) => j.kind === 'send')).toEqual([]);
+  fireEvent.change(screen.getByPlaceholderText('Paste a GitHub link'), { target: { value: 'nonsense' } });
+  expect(screen.getByText('Plan my change')).toBeDisabled();
+  // A pasted link survives the harness's turn.
+  const chat = { agent: 'claude', name: 'Claude Code', mode: 'read' };
+  fireEvent.change(screen.getByPlaceholderText('Paste a GitHub link'), { target: { value: 'me/app#8' } });
+  push({ chat: { ...chat, status: 'working' } });
+  await waitFor(() => expect(screen.queryByPlaceholderText('Paste a GitHub link')).toBeNull());
+  push({ chat: { ...chat, status: 'ready' } });
+  expect(await screen.findByPlaceholderText('Paste a GitHub link')).toHaveValue('me/app#8');
+});
+
+it('keeps your own words when you change step', () => {
+  const item = findItem('see https://github.com/me/app/pull/9/files');
+  expect(item).toMatchObject({ owner: 'me', repo: 'app', number: 9, kind: 'pr' });
+  const first = stepMessage(STEPS[0], item, { draft: 'I only know Python' });
+  const second = stepMessage(STEPS[1], item, { draft: first });
+  expect(first).toContain('pull request me/app#9');
+  expect(second.match(/I only know Python/g)).toHaveLength(1);
+  expect(second).not.toContain('Help me understand');
+  expect(second).toContain('ask me to paste the text');
+  expect(findItem('me/app')).toBeNull();
+});
+
+it('keeps a long issue inside the message limit', () => {
+  const thread = { opening: { author: 'a', body: 'x'.repeat(8000), url: 'https://github.com/a/b/issues/1' } };
+  const text = stepMessage(STEPS[4], findItem('a/b#1'), { thread });
+  expect(text.length).toBeLessThan(8000);
+  expect(text).toContain('(cut short)');
 });

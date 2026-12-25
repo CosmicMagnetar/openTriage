@@ -70,6 +70,12 @@ async function boot(t) {
   return { folder, io, request, state, ok, until, answer, ready, event, last, say, open };
 }
 
+test('the one-click link carries the same code, after the #', async t => {
+  const { io } = await boot(t);
+  const code = io.log.match(/Pairing code: (\S+)/)[1];
+  assert.ok(io.log.includes(`${origin}/dashboard/workshop#pair=${code}\n`));
+});
+
 test('only the paired page gets in, and only listed actions exist', async t => {
   const { request, state } = await boot(t);
   const job = { kind: 'test' };

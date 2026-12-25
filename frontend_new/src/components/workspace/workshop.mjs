@@ -584,5 +584,9 @@ server.listen(0, host, () => {
   console.log('Project:', root);
   console.log('Harnesses found:', agents.filter(a => a.installed).map(a => a.name).join(', ') || 'none');
   console.log('Pair at', origin, 'only. Chat and approved test output are shared with that page.');
-  console.log('Pairing code:', server.address().port + '-' + token);
+  const code = server.address().port + '-' + token;
+  // After "#", so the browser never sends the code to a server.
+  console.log('\nOpen this link in the browser where you are signed in to OpenTriage:\n' + origin + '/dashboard/workshop#pair=' + code);
+  console.log('\nOr paste the code on the Workshop page. Keep both private.');
+  console.log('Pairing code:', code);
 });

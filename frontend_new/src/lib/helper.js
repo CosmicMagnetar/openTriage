@@ -12,6 +12,16 @@ const paired = new Map();
 
 export const validCode = (code) => /^(\d{4,5})-([a-f0-9]{48})$/.exec(code.trim());
 
+/** The helper's link ends in "#pair=<code>". Keep the code in memory and take it out of the address bar. */
+export function pairFromLink(username, hash) {
+  const code = new URLSearchParams(hash.replace(/^#/, '')).get('pair');
+  if (code === null) return '';
+  window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+  if (!validCode(code)) return 'That link is incomplete. Copy all of it, or paste the pairing code below.';
+  paired.set(username, code.trim());
+  return '';
+}
+
 async function call(code, query, job, signal) {
   const [, port, token] = validCode(code);
   const limit = AbortSignal.timeout(30_000);
