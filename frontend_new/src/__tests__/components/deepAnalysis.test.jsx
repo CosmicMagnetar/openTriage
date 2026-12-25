@@ -4,8 +4,9 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import DeepAnalysis, { runAnalysis } from '../../components/workspace/DeepAnalysis';
 import { workApi } from '../../services/workApi';
 import { invalidate } from '../../lib/query';
+import { checklist, saveChecks } from '../../lib/reportViews';
 
-vi.mock('../../services/workApi', async (load) => ({ ...(await load()), workApi: { analysis: vi.fn(), aiKey: vi.fn() } }));
+vi.mock('../../services/workApi', async (load) => ({ ...(await load()), workApi: { analysis: vi.fn(), aiKey: vi.fn(), askReport: vi.fn() } }));
 
 const evidence = [{ path: 'src/pay.ts', start: 9, end: 9, quote: 'charge(user);', url: 'https://github.com/me/app/blob/abc/src/pay.ts#L9', inDiff: true }];
 const result = {
@@ -19,7 +20,7 @@ const result = {
 };
 const now = async () => {};
 
-beforeEach(() => { workApi.analysis.mockReset(); workApi.aiKey.mockReset(); invalidate('ai-key'); });
+beforeEach(() => { workApi.analysis.mockReset(); workApi.aiKey.mockReset(); workApi.askReport.mockReset(); invalidate('ai-key'); });
 
 it('keeps checking without starting a second run', async () => {
   workApi.analysis.mockResolvedValueOnce({ working: true }).mockRejectedValueOnce(Object.assign(new Error("Can't reach OpenTriage"), { offline: true })).mockResolvedValueOnce({ working: true }).mockResolvedValueOnce(result);
@@ -75,4 +76,73 @@ it('works without a key by handing the task to the harness', async () => {
   fireEvent.click(screen.getByText('Analyse with my harness'));
   expect(screen.getByText(/issues\/3.*Do not change any files yet/)).toBeVisible();
   expect(workApi.analysis).not.toHaveBeenCalled();
+});
+
+const full = {
+  ...result, kind: 'issue', number: 3, version: 'v1', generatedAt: '2026-12-25T00:00:00Z',
+  report: {
+    ...result.report, findings: Array.from({ length: 5 }, (_, i) => ({ ...result.report.findings[0], title: `Risk ${i}` })),
+    steps: [{ text: 'Guard the empty case', path: 'src/pay.ts', isNew: false }, { text: 'Then refund', path: null, isNew: false }], questions: ['Which currency?'],
+  },
+};
+const Task = () => <p>{useLocation().state.task}</p>;
+async function openReport(data = full) {
+  workApi.aiKey.mockResolvedValue({ set: true, provider: 'gemini' });
+  workApi.analysis.mockResolvedValue(data);
+  render(<MemoryRouter><Routes><Route path="/" element={<DeepAnalysis owner="me" repo="app" kind={data.kind} number={data.number} />} /><Route path="/dashboard/workshop" element={<Task />} /></Routes></MemoryRouter>);
+  fireEvent.click(await screen.findByText('Quick report'));
+  await screen.findByText('Ask about this report');
+}
+
+it('opens on a short summary, with the rest one click away', async () => {
+  await openReport();
+  expect(screen.getByText('Risk 2')).toBeVisible();
+  expect(screen.queryByText('Risk 3')).toBeNull();
+  expect(screen.getByText('Guard the empty case')).toBeVisible();
+  expect(screen.queryByText('Which currency?')).toBeNull();
+  fireEvent.click(screen.getByText('Read the full report'));
+  expect(screen.getByText('Risk 4')).toBeVisible();
+  expect(screen.getByText('Which currency?')).toBeVisible();
+});
+
+it('keeps checklist ticks in this browser without the report text', async () => {
+  const store = {};
+  localStorage.getItem.mockImplementation((k) => store[k] ?? null);
+  localStorage.setItem.mockImplementation((k, v) => { store[k] = v; });
+  await openReport();
+  fireEvent.click(screen.getByText('Checklist'));
+  expect(screen.getByText(/^0 of 8 done/)).toBeVisible();
+  fireEvent.click(screen.getByLabelText(/Guard the empty case/));
+  expect(screen.getByText(/^1 of 8 done/)).toBeVisible();
+  expect(store['ot:report-checks']).not.toContain('Guard');
+  fireEvent.click(screen.getByText('Summary'));
+  fireEvent.click(screen.getByText('Checklist'));
+  expect(screen.getByLabelText(/Guard the empty case/)).toBeChecked();
+  for (let i = 0; i < 30; i++) saveChecks({ ...full, number: i }, ['s0']);
+  expect(JSON.parse(store['ot:report-checks'])).toHaveLength(20);
+  expect(checklist({ steps: [], findings: [], tests: [] })).toEqual([]);
+});
+
+it('asks about the exact report, and sends the last answers so a quiz can go on', async () => {
+  await openReport();
+  workApi.askReport.mockResolvedValueOnce({ points: [], note: 'What does charge need?', dropped: 0 }).mockResolvedValueOnce({ points: [{ text: 'Right, a user', evidence }], note: '', dropped: 1 });
+  fireEvent.click(screen.getByText('Quiz me on this'));
+  expect(await screen.findByText('What does charge need?')).toBeVisible();
+  expect(workApi.askReport.mock.calls[0][0]).toMatchObject({ repo: 'me/app', kind: 'issue', number: 3, sha: 'abcdef1234', version: 'v1', history: [] });
+  fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'A user' } });
+  fireEvent.click(screen.getByText('Ask'));
+  expect(await screen.findByText('Right, a user')).toBeVisible();
+  expect(screen.getByText(/1 point removed/)).toBeVisible();
+  expect(workApi.askReport.mock.calls[1][0].history).toEqual([{ question: 'Quiz me on this', answer: 'What does charge need?' }]);
+});
+
+it('keeps your question when the answer fails, and can hand it to the harness', async () => {
+  await openReport();
+  workApi.askReport.mockRejectedValueOnce(new Error('Your key hit its rate limit. Try again shortly.'));
+  fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'Why twice?' } });
+  fireEvent.click(screen.getByText('Ask'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('rate limit');
+  expect(screen.getByLabelText('Your question')).toHaveValue('Why twice?');
+  fireEvent.click(screen.getByText('Ask my harness'));
+  expect(screen.getByText(/^Why twice\?.*me\/app#3.*Do not change any files/s)).toBeVisible();
 });

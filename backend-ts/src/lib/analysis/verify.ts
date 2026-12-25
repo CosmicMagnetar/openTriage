@@ -73,13 +73,10 @@ export function addedLines(patch: string): Set<number> {
     return added;
 }
 
-/** Null when the answer has nothing usable. */
-export function verifyReport(raw: unknown, input: VerifyInput): Report | null {
-    if (!raw || typeof raw !== "object") return null;
-    const j = raw as Record<string, unknown>;
+/** Checks evidence against the files that were read, and counts the claims that had none. */
+function checker(input: VerifyInput) {
     const files = new Map(input.files.map((f) => [f.path, f]));
     let dropped = 0;
-
     const check = (v: unknown): Evidence[] => list(v).slice(0, 6).flatMap((e) => {
         const path = str(e.path, 400).replace(/^\.?\//, "");
         const quote = str(e.quote, 1200);
@@ -99,9 +96,29 @@ export function verifyReport(raw: unknown, input: VerifyInput): Report | null {
         return false;
     });
 
+    const points = (v: unknown): Point[] => proven(list(v).slice(0, 12).map((p) => ({ text: str(p.text, 900), evidence: check(p.evidence) })).filter((p) => p.text));
+    return { check, proven, points, dropped: () => dropped };
+}
+
+/** An answer to a question about a report. Null when nothing in it can be shown. */
+export interface Answer { points: Point[]; /** What the files read do not settle, or a question back. */ note: string; dropped: number }
+export function verifyAnswer(raw: unknown, input: VerifyInput): Answer | null {
+    if (!raw || typeof raw !== "object") return null;
+    const j = raw as Record<string, unknown>;
+    const { points, dropped } = checker(input);
+    const answer = { points: points(j.points), note: str(j.note, 900) };
+    return answer.points.length || answer.note ? { ...answer, dropped: dropped() } : null;
+}
+
+/** Null when the answer has nothing usable. */
+export function verifyReport(raw: unknown, input: VerifyInput): Report | null {
+    if (!raw || typeof raw !== "object") return null;
+    const j = raw as Record<string, unknown>;
+    const { check, proven, points, dropped } = checker(input);
+
     const sections = list(j.sections).slice(0, 8).map((s) => ({
         title: str(s.title, 80),
-        points: proven(list(s.points).slice(0, 12).map((p) => ({ text: str(p.text, 900), evidence: check(p.evidence) })).filter((p) => p.text)),
+        points: points(s.points),
     })).filter((s) => s.title && s.points.length);
 
     const rank = { high: 0, medium: 1, low: 2 };
@@ -120,5 +137,5 @@ export function verifyReport(raw: unknown, input: VerifyInput): Report | null {
 
     const summary = str(j.summary, 2000);
     if (!summary || (!sections.length && !findings.length && !steps.length)) return null;
-    return { summary, sections, findings, steps, tests: strings(j.tests, 12, 500), questions: strings(j.questions, 8, 500), dropped };
+    return { summary, sections, findings, steps, tests: strings(j.tests, 12, 500), questions: strings(j.questions, 8, 500), dropped: dropped() };
 }

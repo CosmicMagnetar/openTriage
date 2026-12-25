@@ -29,6 +29,8 @@ const texts = { type: "array", items: text } as const;
 const object = (properties: Record<string, unknown>) => ({ type: "object", additionalProperties: false, required: Object.keys(properties), properties });
 
 export const PICK_SCHEMA = object({ files: texts });
+/** An answer to a question about a report. */
+export const POINTS_SCHEMA = object({ points: { type: "array", items: object({ text, evidence }) }, note: text });
 export const REPORT_SCHEMA = object({
     summary: text,
     sections: { type: "array", items: object({ title: text, points: { type: "array", items: object({ text, evidence }) } }) },
