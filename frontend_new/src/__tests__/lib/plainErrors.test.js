@@ -33,6 +33,11 @@ it('uses what the harness printed when the message itself says nothing', () => {
   expect(explainHarness({ text: 'usage limit reached', detail: 'fetch failed' }, 'Codex').title).toContain('usage limit');
 });
 
+it('ignores debug text, which real Claude Code prints a lot of', () => {
+  const detail = '{"written_at":"2026-12-25T05:45:15.422Z"}\n[idle] skip: 41672 tokens is below the minimum\nUnexpected case: {"subtype":"ui_status","timeout":30,"text":"network"}';
+  expect(explainHarness({ text: 'Claude Code closed.', detail }, 'Claude Code').title).toBe('Claude Code stopped unexpectedly');
+});
+
 it('keeps the exact sign-in command', () => {
   expect(explainHarness({ text: 'Codex needs setup first. Run "codex login" in your terminal, then start again.' }, 'Codex').next).toContain('“codex login”');
 });

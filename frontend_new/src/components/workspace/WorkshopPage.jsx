@@ -60,7 +60,7 @@ function Workshop({ username, initialTask }) {
                 <summary className="cursor-pointer">What the harness can do</summary>
                 <ul className="list-disc pl-5 mt-2 space-y-1">
                   <li>Each chat starts only after you type yes in your terminal.</li>
-                  <li>It starts in the harness&apos;s read-only mode. The helper also refuses requests to edit files or run commands.</li>
+                  <li>It starts in the harness&apos;s read-only mode. The helper also refuses requests to edit files or run commands. A harness may still save notes in its own settings folder.</li>
                   <li>Edit mode needs a second yes. Commands the harness asks about are approved in the terminal, one at a time.</li>
                   <li>These limits rely on the harness following its own mode and settings. They are not a sandbox.</li>
                   <li>Chat stays between this page and your computer. Your harness sends messages and files it reads to its own model provider.</li>

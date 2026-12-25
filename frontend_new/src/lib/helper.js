@@ -3,7 +3,7 @@
  * Browser to 127.0.0.1 only: nothing here goes through the OpenTriage server.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { explainEnding } from './plainErrors';
+import { explainEnding, explainNote } from './plainErrors';
 
 export const HELPER_VERSION = 2;
 
@@ -125,7 +125,12 @@ export function transcript(events) {
       if (plan) plan.entries = e.entries;
       else items.push(plan = { key: e.n, type: 'plan', entries: e.entries });
     } else if (e.type === 'done') {
-      if (e.reason !== 'end_turn') items.push({ key: e.n, type: 'note', text: explainEnding(e.reason) });
+      // A refused step can end the turn. The refusal already says why, and nobody pressed Stop.
+      const refused = e.reason === 'cancelled' && last?.type === 'note' && last.refused;
+      if (e.reason !== 'end_turn' && !refused) items.push({ key: e.n, type: 'note', text: explainEnding(e.reason) });
+    } else if (e.type === 'note') {
+      const text = explainNote(e.text);
+      items.push({ key: e.n, type: 'note', text, ...(text !== e.text && { refused: true }) });
     } else {
       if (e.type === 'user') { plan = null; tools.clear(); }
       items.push({ key: e.n, type: e.type, text: e.text, ...(e.detail && { detail: e.detail }) });

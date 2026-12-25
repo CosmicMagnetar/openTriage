@@ -33,14 +33,23 @@ const NORMAL_END = /not approved|^chat ended|helper stopped/i;
 
 export const isFailure = ({ type, text }) => type === 'error' || (type === 'end' && !NORMAL_END.test(text ?? ''));
 
+/** Only lines that report an error. Harnesses also print debug text, with words like "timeout" that mean nothing here. */
+const errorLines = (log) => log.split('\n').filter((l) => /^\W*(\w*error|fatal|npm err\w*)\b/i.test(l)).join('\n');
+
 /** `detail` is what the harness printed before it stopped, when the helper sent it. */
 export function explainHarness({ text = '', detail = '' }, name = 'Your harness') {
   // The reported message is a better clue than the log, which can mention older problems.
   const generic = /closed|could not start a chat: (internal error)?$/i.test(text);
   const find = (source) => source && HARNESS.find(([pattern]) => pattern.test(source));
-  const rule = (generic && find(detail)) || find(text) || find(detail);
+  const rule = (generic && find(errorLines(detail))) || find(text) || find(errorLines(detail));
   const [title, next] = rule ? rule[1](name, text) : [`${name} ran into a problem`, 'Send your message again. If it keeps failing, end the chat and start a new one.'];
   return { title, next, technical: [text, detail].filter(Boolean).join('\n\n') };
+}
+
+/** A read-only chat turned something down. Say how to allow it. */
+export function explainNote(text = '') {
+  const blocked = /^Refused: ([^]*) \(read-only\)$/.exec(text)?.[1];
+  return blocked ? `Blocked: ${blocked}. This chat is read-only. Choose “Allow edits” if you want it to make changes.` : text;
 }
 
 const ENDED = {
