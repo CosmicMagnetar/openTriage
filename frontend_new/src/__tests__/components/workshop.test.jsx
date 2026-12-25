@@ -103,6 +103,20 @@ it('asks for a new download when the helper is from an older release', async () 
   expect(await screen.findByRole('alert')).toHaveTextContent('older release');
 });
 
+it('explains a crash in plain words and keeps the original under technical details', async () => {
+  open();
+  await pair();
+  push({ chat: null }, { type: 'start', name: 'Claude Code' }, { type: 'end', text: 'Claude Code closed (exit 1).', detail: 'Error: usage limit reached' });
+  const alert = await screen.findByRole('alert');
+  expect(alert).toHaveTextContent('Claude Code has reached its usage limit');
+  expect(screen.getByText(/exit 1/)).not.toBeVisible();
+  fireEvent.click(screen.getByText('Technical details'));
+  expect(screen.getByText(/exit 1/)).toBeVisible();
+  push({}, { type: 'start', name: 'Claude Code' }, { type: 'end', text: 'Chat ended.' });
+  expect(await screen.findByText('Chat ended.')).toBeVisible();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
 it('groups events and keeps only the newest chat', () => {
   const items = transcript([
     { n: 1, type: 'start' }, { n: 2, type: 'text', text: 'old' }, { n: 3, type: 'start' },

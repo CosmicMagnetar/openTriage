@@ -3,18 +3,19 @@
  * Auth header is set globally on axios by the auth store.
  */
 import axios from "axios";
+import { explainRequest } from "../lib/plainErrors";
 
 const API = `${import.meta.env.VITE_BACKEND_URL || "http://localhost:3001"}/api`;
 
 export const API_BASE = API;
 
 function errorMessage(err) {
-  return err?.response?.data?.error || err?.message || "Request failed";
+  return err?.response?.data?.error || explainRequest(err);
 }
 
-/** `status` lets a page tell "private" or "not found" from "try again". */
+/** `status` lets a page tell "private" or "not found" from "try again". `offline` means no answer came back. */
 function requestError(err) {
-  return Object.assign(new Error(errorMessage(err)), { status: err?.response?.status });
+  return Object.assign(new Error(errorMessage(err)), { status: err?.response?.status, offline: !err?.response });
 }
 
 async function get(path, params) {

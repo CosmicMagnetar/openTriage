@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import useAuthStore from '../../stores/authStore';
 import { useHelper } from '../../lib/helper';
+import { explainTestRun } from '../../lib/plainErrors';
 import { Block, Button, Input, Page, Textarea } from './ui';
 import helper from './workshop.mjs?raw';
 
@@ -93,7 +94,7 @@ function Workshop({ username, initialTask }) {
               </div>
               {session.runs.map(run => (
                 <div key={run.time} className="py-3 border-b border-[var(--line-soft)]">
-                  <p className="fs-12 text-[var(--muted)]">{new Date(run.time).toLocaleTimeString()} · {run.status}</p>
+                  <p className="fs-12 text-[var(--muted)]">{new Date(run.time).toLocaleTimeString()} · {explainTestRun(run.status)}</p>
                   {run.output && <details><summary className="cursor-pointer">Test output</summary>
                     <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all">{run.output}</pre>
                   </details>}
