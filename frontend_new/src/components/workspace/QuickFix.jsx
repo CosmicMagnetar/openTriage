@@ -116,16 +116,13 @@ export default function QuickFix({ initialTask, onLocal }) {
         </div>
         {fix && (
           <div className="flex flex-col gap-2 break-words">
-            <strong>Suggested fix · tests not run</strong>
-            <p>{fix.provider} · {fix.model}</p>
-            <p>{fix.reason}</p>
+            <strong>Suggested fix · not tested</strong>
+            <p>Written by the small model in your browser. It can be wrong, so run your failing case before you use it.</p>
             <pre className="overflow-auto max-h-80 mono">{fix.code}</pre>
             <Button type="button" onClick={async () => {
               try { await navigator.clipboard.writeText(fix.code); setCopied(true); }
               catch { setError('Select the snippet to copy it manually.'); }
             }}>{copied ? 'Copied' : 'Copy corrected code'}</Button>
-            <strong>Regression test</strong>
-            <pre className="overflow-auto mono">{fix.test}</pre>
           </div>
         )}
       </form>
