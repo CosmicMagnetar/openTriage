@@ -70,6 +70,7 @@ export async function fetchThread(octokit: Octokit, owner: string, repo: string,
         ].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
         return {
+            title: item.title,
             opening: entry({
                 id: item.id, kind: "comment", user: item.user, association: item.author_association,
                 body: item.body, at: item.created_at, url: item.html_url,

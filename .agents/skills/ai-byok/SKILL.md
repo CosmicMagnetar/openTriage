@@ -17,14 +17,16 @@ description: Change the bring-your-own-key AI features (key storage, providers, 
   - `prompt.ts` has the two prompts (pick more files, write the report) and their JSON schemas.
   - `verify.ts` finds each quote in the source that was read. Line numbers come from there, never from the model.
   - `run.ts` does the reads and model calls. The first files are read while the model picks the others. `quick` skips the picking: one request, 16 files, `QUICK_CHARS`.
+  - `ask.ts` answers a question about a saved report: the report, up to 12 files it cites at the same commit, and the last three turns. `verifyAnswer` checks every point like a report's claims.
   - `jobs.ts` keeps one run per person and its `Stage`, which the page shows.
 - `lib/ai/text.ts`: `firstJson` finds the JSON in a report reply.
 - Routes:
   - `GET/PUT/DELETE /api/me/ai-key` (never returns the key, only `last4`).
   - `POST /api/ai/analysis` with `{repo, kind: "repo"|"issue"|"pr", number?, quick?, fresh?, check?, seen?}`. 200 report, 202 `{working, stage}` (ask again with `check`, and `seen` set to the stage already shown, so a new stage is answered at once), 410 run lost, 412 no key, 429 another report is running.
+  - `POST /api/ai/analysis/ask` with the report's `{repo, kind, number?, quick?, sha, version}`, `question` and `history`. 410 when that report is no longer saved. Answers are never stored.
 - To add a preset: `PROVIDERS`, `DEFAULT_MODEL` and `validKey` in `byok.ts`, `CHAT` in `callModel.ts`, `NAME` in the ai-key route, and `PROVIDERS` in `aiAnalysis.jsx` (name, default model, key link). Take the model name from the provider's own docs: names retire often.
 - To remove a preset, delete it from the same places. Saved keys for it stay encrypted in `user_ai_keys` but are never used: `loadKey` returns null, and `keyStatus` answers `{ set: false, unsupported: true }` so Settings can explain it. OpenRouter was removed this way in December 2026.
-- UI: `DeepAnalysis.jsx` in Repo lens and in issue and PR panels. `AiKeySettings` (`aiAnalysis.jsx`) is in Settings `#ai`.
+- UI: `DeepAnalysis.jsx` (Summary, Full report, Checklist and the question box; `lib/reportViews.js` holds the checklist and the harness message) in Repo lens and in issue and PR panels. `AiKeySettings` (`aiAnalysis.jsx`) is in Settings `#ai`.
 
 ## Rules
 - **The user's key is for reports and the Learning summary, not for fixes.** Small fixes use only the browser's built-in model (`QuickFix.jsx`, `lib/browserFix.js`), which is free. Bigger ones go to the user's harness, which uses the subscription or API key it is signed in with. Don't add a paid model to either as a fallback.
@@ -39,6 +41,8 @@ description: Change the bring-your-own-key AI features (key storage, providers, 
 - **Read the Claude API skill before changing Anthropic calls.** Model IDs, thinking/effort rules and fallbacks change between models: Opus 5.5 rejects disabled thinking and has default effort `medium`.
 
 ## Traps
+- **`savedKey` in `run.ts` is the only place that builds a report's cache key.** The question route opens reports with it, and the username inside is what keeps one person out of another's report. Changing the model in Settings changes the key, so old reports then answer 410.
+- **Checklist ticks are saved by position, never by text.** The report may be about a private repository, and browser storage outlives the visit.
 - **Set `effort: "low"` for small jobs** (picking files, quick reports). `callModel` sends it only to Claude and Gemini: other providers refuse it for models that don't reason.
 - A quick report and a full one are cached separately (`:quick`), so one never replaces the other.
 - **A report is about 60,000 tokens of source.** Groq's free plan allows 8,000 tokens a minute, so full reports fail there with 413. Gemini's free plan fits, but Google may use free-plan content to improve its products: keep that warning in Settings.

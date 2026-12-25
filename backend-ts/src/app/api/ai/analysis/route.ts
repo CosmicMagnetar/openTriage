@@ -10,7 +10,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { loadKey } from "@/lib/ai/byok";
 import { AiError } from "@/lib/ai/callModel";
 import { runJob, type Stage } from "@/lib/analysis/jobs";
-import { analyse, resolveTarget } from "@/lib/analysis/run";
+import { analyse, resolveTarget, savedKey } from "@/lib/analysis/run";
 import type { Kind } from "@/lib/analysis/select";
 import { githubError, validRepo, withGitHub } from "@/lib/github/route-helpers";
 import { MINUTE, cached } from "@/lib/github/services";
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
         const ask = `${g.user.id}:${owner}/${repo}:${kind}:${number ?? ""}${quick ? ":quick" : ""}`.toLowerCase();
         const run = body.check === true ? null : async (progress: (stage: Stage) => void) => {
             const target = await resolveTarget(g.octokit, owner, repo, kind, number);
-            const saved = `ai2:${g.user.username}:${target.repo}@${target.sha}:${kind}${number ?? ""}:${target.version}:${key.provider}/${key.model ?? ""}${key.baseUrl ? `@${key.format}:${key.baseUrl}` : ""}${quick ? ":quick" : ""}`.toLowerCase();
+            const saved = savedKey(g.user.username, key, target, kind, number, quick);
             return cached(saved, 30 * 24 * 60 * MINUTE, () => analyse(g.octokit, key, g.user.username, kind, number, target, { quick, progress }), body.fresh === true);
         };
         const result = await runJob(g.user.id, ask, run, undefined, typeof body.seen === "string" ? body.seen : undefined);

@@ -31,6 +31,11 @@ export async function resolveTarget(octokit: Octokit, owner: string, repo: strin
 }
 export type Target = Awaited<ReturnType<typeof resolveTarget>>;
 
+/** Where a finished report is kept: per person, commit and model, so nobody is shown a report another person's model wrote. */
+export function savedKey(username: string, key: StoredKey, at: { repo: string; sha: string; version: string }, kind: Kind, number: number | null, quick: boolean): string {
+    return `ai2:${username}:${at.repo}@${at.sha}:${kind}${number ?? ""}:${at.version}:${key.provider}/${key.model ?? ""}${key.baseUrl ? `@${key.format}:${key.baseUrl}` : ""}${quick ? ":quick" : ""}`.toLowerCase();
+}
+
 async function readAll(octokit: Octokit, owner: string, repo: string, files: TreeFile[], budget: number, perFile = FILE_CHARS): Promise<SourceFile[]> {
     const out: SourceFile[] = [];
     let left = budget;
@@ -49,6 +54,8 @@ async function readAll(octokit: Octokit, owner: string, repo: string, files: Tre
     }
     return out;
 }
+
+export type SavedReport = Awaited<ReturnType<typeof analyse>>;
 
 export interface RunOptions { /** One request, fewer files. */ quick?: boolean; progress?: (stage: Stage) => void }
 
@@ -131,7 +138,7 @@ export async function analyse(octokit: Octokit, key: StoredKey, viewer: string, 
     });
     if (!report) throw new AiError(502, "The AI answer had nothing that could be checked against the code. Try again or pick another model.");
     return {
-        report, quick, kind, number, repo: target.repo, sha: target.sha, model, provider: key.provider, generatedAt: new Date().toISOString(),
+        report, quick, kind, number, repo: target.repo, sha: target.sha, version: target.version, model, provider: key.provider, generatedAt: new Date().toISOString(),
         coverage: {
             files: read.map((f) => ({ path: f.path, clipped: f.clipped })),
             readable: ranked.length,
