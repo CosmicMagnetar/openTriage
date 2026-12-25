@@ -3,13 +3,14 @@ import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
 import * as schema from "./schema";
 import path from "path";
 import { tursoConnection } from "./connection";
+import { createReplicaClient } from "./replica";
 
 /**
  * Turso Embedded Replicas Setup
  *
  * Architecture:
  * - Local reads: All SELECT queries are served from replica.db (instant, no network latency)
- * - Remote writes: INSERT/UPDATE/DELETE queries go to the remote Turso database
+ * - Remote writes: INSERT/UPDATE/DELETE queries go to the remote Turso database, then refresh the replica (replica.ts)
  * - Auto-sync: Replica syncs with remote every N seconds (configurable)
  *
  * Benefits:
@@ -38,11 +39,10 @@ function getClient(): Client {
         if (!Number.isSafeInteger(interval) || interval < 1) {
             throw new Error("SYNC_INTERVAL must be a positive number of seconds");
         }
-        _client = createClient({
-            url: `file:${replicaPath}`,
-            ...(remote && { syncUrl: remote.url, authToken: remote.authToken, syncInterval: interval }),
-            encryptionKey: process.env.REPLICA_ENCRYPTION_KEY,
-        });
+        const encryptionKey = process.env.REPLICA_ENCRYPTION_KEY;
+        _client = remote
+            ? createReplicaClient({ path: replicaPath, ...remote, syncInterval: interval, encryptionKey })
+            : createClient({ url: `file:${replicaPath}`, encryptionKey });
     }
     return _client;
 }
