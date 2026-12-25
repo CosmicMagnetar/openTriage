@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import QuickFix from '../../components/workspace/QuickFix';
 
-const answer = JSON.stringify({ code: 'return a+b', reason: 'Add', test: 'assert add(1,2)==3' });
+const answer = 'return a+b';
 const browserModel = (availability, create) => vi.stubGlobal('LanguageModel', { availability: async () => availability, create });
 const ready = (prompt = async () => answer, destroy = vi.fn()) => browserModel('available', async () => ({ destroy, prompt }));
 
@@ -23,10 +23,17 @@ it('fixes on the device, closes the session and clears stale results on edits', 
   await fill('return a-b');
   fireEvent.click(screen.getByText('Fix on device'));
   expect(await screen.findByText('return a+b')).toBeVisible();
-  expect(screen.getByText(/tests not run/)).toBeVisible();
+  expect(screen.getByText(/not tested/)).toBeVisible();
   expect(destroy).toHaveBeenCalledOnce();
   fireEvent.change(screen.getByLabelText('Code snippet'), { target: { value: 'new code' } });
   expect(screen.queryByText('return a+b')).toBeNull();
+});
+
+it('takes the code out of a Markdown block', async () => {
+  ready(async () => 'Here is the fix:\n```js\nreturn a+b\n```\nDone.');
+  await fill('return a-b');
+  fireEvent.click(screen.getByText('Fix on device'));
+  expect(await screen.findByText('return a+b')).toBeVisible();
 });
 
 it('sends a large snippet to the harness, with nothing lost', async () => {
@@ -43,7 +50,7 @@ it('sends a large snippet to the harness, with nothing lost', async () => {
 });
 
 it('offers the harness when the browser model cannot finish', async () => {
-  ready(async () => '{}');
+  ready(async () => 'return a-b');
   const local = await fill('return a-b');
   fireEvent.click(screen.getByText('Fix on device'));
   expect(await screen.findByRole('alert')).toHaveTextContent('could not finish');

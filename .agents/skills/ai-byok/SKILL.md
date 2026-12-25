@@ -28,6 +28,7 @@ description: Change the bring-your-own-key AI features (key storage, providers, 
 
 ## Rules
 - **The user's key is for reports and the Learning summary, not for fixes.** Small fixes use only the browser's built-in model (`QuickFix.jsx`, `lib/browserFix.js`), which is free. Bigger ones go to the user's harness, which uses the subscription or API key it is signed in with. Don't add a paid model to either as a fallback.
+- **Ask the browser's model for plain code, not JSON.** It is small: JSON came back broken, and with a `responseConstraint` schema it returned only function bodies and got fewer fixes right. One worked example in `initialPrompts` fixed most of that. Component tests use a stand-in model, so try prompt changes in real Chrome with several small bugs and run the answers.
 - **Nothing depends on AI.** Every AI feature has a no-key path that says where to add a key.
 - **The key never leaves the server unencrypted** and is used only for that user's requests. Don't log it, and don't put it in cache keys.
 - **Cache per user, commit and model.** Never share a report between users: the reader picks the model and can point a custom address at any server, so one user could plant text for others.
